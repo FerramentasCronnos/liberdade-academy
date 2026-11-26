@@ -21,6 +21,16 @@ test('terceira env soma e vence as anteriores', () => {
   delete process.env.BANK_OFFERS_PRESELL_LINKS_3;
 });
 
+test('quarta env (ou maior) vence a terceira no mesmo slug', () => {
+  process.env.BANK_OFFERS_PRESELL_LINKS = JSON.stringify({ '101-patas': 'https://a' });
+  process.env.BANK_OFFERS_PRESELL_LINKS_3 = JSON.stringify({ '101-patas': 'https://c', horosfy: 'https://h' });
+  process.env.BANK_OFFERS_PRESELL_LINKS_4 = JSON.stringify({ '101-patas': 'https://d' });
+  assert.deepEqual(presellLinks('101-patas'), [{ label: '', url: 'https://d' }]);
+  assert.deepEqual(presellLinks('horosfy'), [{ label: '', url: 'https://h' }]);
+  delete process.env.BANK_OFFERS_PRESELL_LINKS_3;
+  delete process.env.BANK_OFFERS_PRESELL_LINKS_4;
+});
+
 test('env inválida não derruba a página', () => {
   process.env.BANK_OFFERS_PRESELL_LINKS = '{quebrado';
   process.env.BANK_OFFERS_PRESELL_LINKS_2 = '';

@@ -5,6 +5,7 @@ import { ASSISTANTS, type AssistantId } from '@/lib/assistant';
 import { activityDay } from '@/lib/activity';
 import { requestPasswordReset } from '@/lib/password-reset';
 import { sendHubPasswordEmail } from '@/lib/email';
+import { purchaseTier, type PurchaseTier } from '@/lib/purchase-tier';
 
 /**
  * Admin MVA (painel geral do MVA: área de membros, catálogo e BRAIN num lugar só). Ele conversa com o catálogo por
@@ -124,6 +125,7 @@ export async function hubLookup(email: string) {
         { label: 'Plano', value: `${u.plan}${u.planExpiresAt ? ` (até ${u.planExpiresAt.toISOString().slice(0, 10)})` : ''}` },
         { label: 'Origem do acesso', value: u.planSource === REVOKED ? 'Bloqueado por reembolso' : u.planSource || '—' },
         ...(u.purchases.length ? [{ label: 'Compras', value: u.purchases.join(', ') }] : []),
+        { label: 'Nível Bank Offers', value: `${TIER_NAME[purchaseTier(u.purchases, u.purchaseTierOverride)]}${u.purchaseTierOverride ? ' (liberado pela equipe)' : ''}` },
         { label: 'Onboarding', value: u.onboardingCompleted ? 'Concluído' : 'Não concluído' },
         { label: 'Pontos / nível', value: `${u.points} pts · nível ${u.level}` },
         ...(u.introducedAt ? [{ label: 'Apresentou-se na comunidade', value: u.introducedAt.toISOString().slice(0, 10), at: iso(u.introducedAt) }] : []),
@@ -299,6 +301,23 @@ export async function hubSupportRecent(days: number) {
         })),
     ],
   };
+}
+
+const TIER_NAME: Record<PurchaseTier, string> = { main: 'MVA', up1: 'Franquicia', up2: 'Golden Ticket' };
+const TIER_RANK: Record<PurchaseTier, number> = { main: 0, up1: 1, up2: 2 };
+
+/**
+ * Libera a Franquicia (up1) ou o Golden Ticket (up2) no catálogo quando a área de membros já deu esse acesso
+ * (compra fora da Hotmart ou acesso manual). Nunca rebaixa: quem já tem o nível ou um acima fica como está.
+ */
+export async function hubGrantTier(email: string, tier: Exclude<PurchaseTier, 'main'>) {
+  const u = await findUser(email);
+  if (!u) return { status: 'not_found' };
+  if (u.planSource === REVOKED) return { status: 'blocked' };
+  const current = purchaseTier(u.purchases, u.purchaseTierOverride);
+  if (TIER_RANK[current] >= TIER_RANK[tier]) return { status: 'already', tier: current };
+  await prisma.user.update({ where: { id: u.id }, data: { purchaseTierOverride: tier } });
+  return { status: 'granted', tier };
 }
 
 /** Senha nova definida pela equipe (a mesma nos três sistemas). Conta bloqueada por reembolso continua bloqueada. */

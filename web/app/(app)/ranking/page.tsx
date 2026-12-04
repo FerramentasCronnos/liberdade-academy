@@ -22,6 +22,10 @@ const PODIUM_STYLE = [
   { ring: 'ring-amber-600', label: 'bg-amber-600 text-white', size: 'h-20 w-20' },
 ];
 
+function salesLabel(n: number) {
+  return `${n.toLocaleString('es-419')} ${n === 1 ? 'venta' : 'ventas'}`;
+}
+
 export default async function RankingPage() {
   if (!(await getUserId())) redirect('/login');
 
@@ -34,7 +38,7 @@ export default async function RankingPage() {
 
   return (
     <>
-      <PageHeader title="Ranking" subtitle="Clasificación de los miembros por XP y ventas" />
+      <PageHeader title="Ranking" subtitle="Los afiliados que más venden en la red" />
 
       <div className="mx-auto max-w-[820px] px-5 pb-12 pt-2 sm:px-8">
         {podium.length > 0 && (
@@ -65,7 +69,7 @@ export default async function RankingPage() {
                     {user.name}
                   </p>
                   <p className="text-[12px] text-white/60">
-                    {user.xp.toLocaleString('es-419')} XP
+                    {salesLabel(user.salesCount)}
                   </p>
                 </div>
               );
@@ -101,12 +105,9 @@ export default async function RankingPage() {
                       </span>
                     )}
                   </p>
-                  <p className="text-[12.5px] text-[var(--text-muted)]">
-                    Nível {user.level} · {user.salesCount} vendas
-                  </p>
                 </div>
                 <span className="shrink-0 text-[13.5px] font-bold text-[var(--brand)]">
-                  {user.xp.toLocaleString('es-419')} XP
+                  {salesLabel(user.salesCount)}
                 </span>
               </div>
             );
@@ -119,7 +120,7 @@ export default async function RankingPage() {
               Ranking vacío
             </p>
             <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
-              Cuando los miembros empiecen a puntuar, aparecerán aquí.
+              Solo puntúa quien vende: cuando hagas tu primera venta como afiliado, aparecerás aquí.
             </p>
           </div>
         )}

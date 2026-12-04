@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { SYNC_WINDOW_DAYS, syncHotmart } from '@/lib/hotmart-sync';
+import { syncAffiliateSales } from '@/lib/affiliate-sales';
 
 /**
  * Sincroniza compras da Hotmart com os acessos (ver lib/hotmart-sync.ts).
@@ -21,7 +22,10 @@ export async function GET(request: Request) {
 
   const days = Number(new URL(request.url).searchParams.get('days')) || SYNC_WINDOW_DAYS;
   try {
-    return NextResponse.json({ ok: true, ...(await syncHotmart(days)) });
+    const access = await syncHotmart(days);
+    // vendas de afiliado (Ranking); falha aqui não derruba a sincronização de acessos
+    const affiliates = await syncAffiliateSales(days).catch((e: unknown) => ({ error: e instanceof Error ? e.message : 'erro' }));
+    return NextResponse.json({ ok: true, ...access, affiliates });
   } catch (error) {
     return NextResponse.json(
       { ok: false, message: error instanceof Error ? error.message : 'erro' },

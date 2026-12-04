@@ -7,6 +7,7 @@ import { getUserId, isAdmin } from '@/lib/session';
 import { notifyAccessWebhook } from '@/lib/access';
 import { isPurchaseTier } from '@/lib/purchase-tier';
 import { syncHotmart } from '@/lib/hotmart-sync';
+import { syncAffiliateSales } from '@/lib/affiliate-sales';
 
 /**
  * Ações da área administrativa.
@@ -111,9 +112,20 @@ export async function syncHotmartPurchases(_prev: AdminState, _formData: FormDat
   if (!(await requireAdmin())) return { error: 'Acceso restringido.' };
   try {
     const r = await syncHotmart(365);
+    // vendas de afiliado → Ranking (só pontua quem vende)
+    let ranking: string;
+    try {
+      const a = await syncAffiliateSales(365);
+      ranking = ` Ranking: ${a.sales} ventas de afiliados, ${a.sellers} miembros con ventas${
+        a.unmatched.length ? `; sin cuenta en el catálogo: ${a.unmatched.join(', ')}` : ''
+      }.`;
+    } catch (error) {
+      ranking = ` Ranking: falló la lectura de comisiones (${error instanceof Error ? error.message : 'error'}).`;
+    }
     revalidatePath('/admin');
+    revalidatePath('/ranking');
     return {
-      ok: `Hotmart: ${r.created.length} accesos nuevos, ${r.existing} ya existentes, ${r.purchasesRecorded} compras adicionales registradas, ${r.revoked.length} bloqueados.`,
+      ok: `Hotmart: ${r.created.length} accesos nuevos, ${r.existing} ya existentes, ${r.purchasesRecorded} compras adicionales registradas, ${r.revoked.length} bloqueados.${ranking}`,
     };
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Falló la sincronización.' };

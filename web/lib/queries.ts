@@ -30,6 +30,8 @@ export async function listProducts(params: {
   includeDraftBankOffers?: boolean;
   /** true esconde as Bank Offers de suplemento (só Franquia e Golden as veem). */
   excludeSupplementOffers?: boolean;
+  /** true traz só as Bank Offers de suplemento (página Bank Offers). */
+  onlySupplementOffers?: boolean;
 }) {
   // três lojas no mesmo catálogo: 200 cortava o TikTok inteiro depois de Amazon e Shopee
   const take = Math.min(Math.max(1, params.limit ?? 2000), 3000);
@@ -52,6 +54,7 @@ export async function listProducts(params: {
       image: { startsWith: 'http' },
       // suplementos das Bank Offers: só Franquia e Golden (ver lib/purchase-tier.ts)
       ...(params.excludeSupplementOffers ? { NOT: { marketplace: 'bank_offers', category: 'saude' } } : {}),
+      ...(params.onlySupplementOffers ? { marketplace: 'bank_offers', category: 'saude' } : {}),
       ...(params.region
         ? { OR: [{ marketplace: 'tiktok_shop', region: params.region }, { marketplace: { not: 'tiktok_shop' } }] }
         : {}),
@@ -201,8 +204,10 @@ export async function getMemberProfile(id: string, currentUserId: string) {
 /* ------------------------------------------------------------------ ranking */
 
 export async function listRanking() {
+  // só pontua quem vende: o Ranking é dos afiliados com venda (lib/affiliate-sales.ts)
   const users = await prisma.user.findMany({
-    orderBy: [{ xp: 'desc' }, { salesMade: 'desc' }],
+    where: { salesMade: { gt: 0 } },
+    orderBy: [{ salesMade: 'desc' }, { name: 'asc' }],
     take: 50,
   });
 

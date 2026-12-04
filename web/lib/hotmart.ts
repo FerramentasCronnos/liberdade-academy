@@ -109,3 +109,65 @@ async function listSalesFor(account: Account, status: HotmartStatus, since: numb
 
   return out;
 }
+
+/* ------------------------------------------------------------ comissões */
+
+const COMMISSIONS_URL = 'https://developers.hotmart.com/payments/api/v1/sales/commissions';
+
+/** Comissão de afiliado numa venda (as do produtor/coprodutor ficam de fora). */
+export interface HotmartAffiliateCommission {
+  transaction: string;
+  productName: string;
+  affiliateEmail: string;
+  affiliateName: string;
+  value: number;
+  currency: string;
+}
+
+interface RawCommissionItem {
+  transaction?: string;
+  product?: { name?: string };
+  commissions?: Array<{
+    source?: string;
+    commission?: { value?: number; currency_code?: string };
+    user?: { email?: string; name?: string };
+  }>;
+}
+
+/** Comissões de AFILIADO das vendas com um status desde `since` (epoch ms), em todas as contas. */
+export async function listAffiliateCommissions(status: HotmartStatus, since: number): Promise<HotmartAffiliateCommission[]> {
+  const out: HotmartAffiliateCommission[] = [];
+  for (const account of accounts()) {
+    const bearer = await token(account);
+    let pageToken: string | undefined;
+    do {
+      const params = new URLSearchParams({
+        transaction_status: status,
+        start_date: String(since),
+        max_results: '100',
+        ...(pageToken ? { page_token: pageToken } : {}),
+      });
+      const response = await fetch(`${COMMISSIONS_URL}?${params}`, { headers: { Authorization: `Bearer ${bearer}` } });
+      if (!response.ok) throw new Error(`Hotmart commissions ${response.status}`);
+
+      const data = (await response.json()) as { items?: RawCommissionItem[]; page_info?: { next_page_token?: string } };
+      for (const item of data.items ?? []) {
+        for (const c of item.commissions ?? []) {
+          if ((c.source ?? '').toUpperCase() !== 'AFFILIATE') continue;
+          const email = c.user?.email?.trim().toLowerCase();
+          if (!email || !item.transaction) continue;
+          out.push({
+            transaction: item.transaction,
+            productName: item.product?.name ?? '',
+            affiliateEmail: email,
+            affiliateName: c.user?.name ?? '',
+            value: Number(c.commission?.value) || 0,
+            currency: c.commission?.currency_code ?? '',
+          });
+        }
+      }
+      pageToken = data.page_info?.next_page_token || undefined;
+    } while (pageToken);
+  }
+  return out;
+}

@@ -713,3 +713,21 @@ model SupportMessage {
 
   @@index([chatId, createdAt])
 }
+
+/// Venda feita por um membro como afiliado (comissões da Hotmart). Base do
+/// Ranking: só pontua quem vende. Ligada ao membro pelo e-mail do afiliado.
+model AffiliateSale {
+  id             String    @id @default(cuid())
+  transaction    String
+  affiliateEmail String
+  affiliateName  String    @default("")
+  productName    String    @default("")
+  commission     Float     @default(0)
+  currency       String    @default("")
+  soldAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([transaction, affiliateEmail])
+  @@index([affiliateEmail])
+}

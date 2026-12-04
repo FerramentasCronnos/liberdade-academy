@@ -9,9 +9,7 @@ import { SidebarProfile } from './sidebar-profile';
 import type { SessionUser } from '@/lib/session';
 import { IconSettings as IconAdmin } from './icons';
 import {
-  IconArchive,
   IconGrid,
-  IconMedal,
   IconMessage,
   IconPanelLeft,
   IconStore,
@@ -43,13 +41,11 @@ const SPACE_ITEM: Item = { href: 'https://s4.brainexperts.com.br/dashboard', lab
 const MAIN: Item[] = [
   { href: '/catalogo', label: 'Catálogo', icon: IconGrid },
   { href: '/creators', label: 'Creators', icon: IconUser },
-  { href: '/bank-offers', label: 'Bank Offers', icon: IconStore, soon: true },
+  { href: '/bank-offers', label: 'Bank Offers', icon: IconStore },
   { href: '/anuncios', label: 'Baúl de Anuncios', icon: IconTikTok },
   { href: '/comunidade', label: 'Comunidad', icon: IconMessage },
   SPACE_ITEM,
   { href: '/ranking', label: 'Ranking', icon: IconTrophy },
-  { href: '/missoes', label: 'Misiones', icon: IconMedal },
-  { href: '/recompensas', label: 'Recompensas', icon: IconArchive },
 ];
 
 /** Só aparece para administradoras. */

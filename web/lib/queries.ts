@@ -28,6 +28,8 @@ export async function listProducts(params: {
   limit?: number;
   /** Bank Offers (ofertas próprias) ativas entram para todos; true inclui também as em rascunho (admin). */
   includeDraftBankOffers?: boolean;
+  /** true esconde as Bank Offers de suplemento (só Franquia e Golden as veem). */
+  excludeSupplementOffers?: boolean;
 }) {
   // três lojas no mesmo catálogo: 200 cortava o TikTok inteiro depois de Amazon e Shopee
   const take = Math.min(Math.max(1, params.limit ?? 2000), 3000);
@@ -48,6 +50,8 @@ export async function listProducts(params: {
       ...(hiddenProviders().length ? { provider: { notIn: hiddenProviders() } } : {}),
       // produto sem foto não vai pra vitrine — card vazio parece bug
       image: { startsWith: 'http' },
+      // suplementos das Bank Offers: só Franquia e Golden (ver lib/purchase-tier.ts)
+      ...(params.excludeSupplementOffers ? { NOT: { marketplace: 'bank_offers', category: 'saude' } } : {}),
       ...(params.region
         ? { OR: [{ marketplace: 'tiktok_shop', region: params.region }, { marketplace: { not: 'tiktok_shop' } }] }
         : {}),

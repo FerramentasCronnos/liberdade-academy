@@ -10,16 +10,10 @@ import type { SessionUser } from '@/lib/session';
 import { IconSettings as IconAdmin } from './icons';
 import {
   IconArchive,
-  IconChart,
   IconGrid,
-  IconLink,
   IconMedal,
   IconMessage,
-  IconPages,
-  IconIdCard,
-  IconMegaphone,
   IconPanelLeft,
-  IconSettings,
   IconStore,
   IconTikTok,
   IconExternal,
@@ -56,15 +50,6 @@ const MAIN: Item[] = [
   { href: '/ranking', label: 'Ranking', icon: IconTrophy },
   { href: '/missoes', label: 'Misiones', icon: IconMedal },
   { href: '/recompensas', label: 'Recompensas', icon: IconArchive },
-];
-
-const TOOLS: Item[] = [
-  { href: '/gerar-link', label: 'Generar Enlace', icon: IconLink },
-  { href: '/analytics', label: 'Analytics', icon: IconChart, soon: true },
-  { href: '/templates', label: 'Plantillas', icon: IconPages },
-  { href: '/paginas/presell', label: 'Página de Presell', icon: IconMegaphone },
-  { href: '/paginas/bio', label: 'Página para BIO', icon: IconIdCard },
-  { href: '/credenciais', label: 'Credenciales', icon: IconSettings, soon: true },
 ];
 
 /** Só aparece para administradoras. */
@@ -185,25 +170,6 @@ export function Sidebar({ user, assistant = false }: { user: SessionUser | null;
       <div className="scroll-subtle -mr-2 flex-1 overflow-y-auto pr-2">
         <nav className="flex flex-col gap-1">
           {MAIN.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={isActive(item.href)}
-              collapsed={collapsed}
-            />
-          ))}
-        </nav>
-
-        {!collapsed ? (
-          <p className="px-4 pb-2 pt-7 text-[10.5px] font-bold uppercase tracking-[0.18em] text-[var(--sidebar-muted)]">
-            Herramientas
-          </p>
-        ) : (
-          <div className="my-4 h-px bg-white/12" />
-        )}
-
-        <nav className="flex flex-col gap-1">
-          {TOOLS.map((item) => (
             <NavLink
               key={item.href}
               item={item}

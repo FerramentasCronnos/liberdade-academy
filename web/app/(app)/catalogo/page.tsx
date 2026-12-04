@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { getUserId, isAdmin } from '@/lib/session';
+import { getCurrentUser, getUserId } from '@/lib/session';
+import { canSeeSupplementOffers } from '@/lib/purchase-tier';
 import { CatalogView } from '@/components/catalog-view';
 import { PageHeader } from '@/components/page-header';
 import { CATALOG_REGION, toProduct } from '@/lib/api';
@@ -13,14 +14,17 @@ export const metadata = {
 export default async function CatalogPage() {
   const userId = await getUserId();
   if (!userId) redirect('/login');
+  const viewer = await getCurrentUser();
   // Bank Offers ativas são de todos; as em rascunho só o admin vê, para revisar antes de liberar
-  const includeDraftBankOffers = await isAdmin(userId);
+  const includeDraftBankOffers = Boolean(viewer?.isAdmin);
+  // Bank Offers de suplemento: só Franquia, Golden e admin
+  const excludeSupplementOffers = !canSeeSupplementOffers(viewer);
 
   let products: Product[] = [];
   let error: string | null = null;
 
   try {
-    products = (await listProducts({ region: CATALOG_REGION, includeDraftBankOffers })).map(toProduct);
+    products = (await listProducts({ region: CATALOG_REGION, includeDraftBankOffers, excludeSupplementOffers })).map(toProduct);
   } catch (e) {
     // API fora do ar não derruba a página; mostramos o aviso e a tela vazia,
     // nunca produto fictício.

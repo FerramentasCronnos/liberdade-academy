@@ -62,3 +62,18 @@ export function upgradeFor(tier: PurchaseTier): { label: string; hint: string; u
     url: process.env.BANK_OFFERS_MENTORIA_URL || undefined,
   };
 }
+
+/**
+ * Bank Offers de suplemento (categoria "saude": SodaPeak, MemoHoney etc.) são
+ * só para quem comprou a Franquia ou o Golden Ticket. As outras Bank Offers
+ * (MVA, Brain IA, InfoApps) seguem liberadas para todos os membros.
+ */
+export function isSupplementOffer(product: { marketplace?: string | null; category?: string | null }): boolean {
+  return product.marketplace === 'bank_offers' && product.category === 'saude';
+}
+
+/** Quem pode ver as Bank Offers de suplemento: Franquia, Golden ou admin. */
+export function canSeeSupplementOffers(user: { isAdmin?: boolean; purchaseTier?: PurchaseTier } | null | undefined): boolean {
+  if (!user) return false;
+  return Boolean(user.isAdmin) || user.purchaseTier === 'up1' || user.purchaseTier === 'up2';
+}

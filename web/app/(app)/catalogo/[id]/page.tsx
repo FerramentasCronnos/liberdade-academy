@@ -10,6 +10,7 @@ import { ProductVideos } from '@/components/product-videos';
 import { BankOfferResources } from '@/components/bank-offer-resources';
 import { AffiliateLinksCard, affiliatePlatform } from '@/components/affiliate-links-card';
 import { presellLinks } from '@/lib/presell-link';
+import { canSeeSupplementOffers, isSupplementOffer } from '@/lib/purchase-tier';
 import { ProductGallery } from '@/components/product-gallery';
 import { ProductMetrics } from '@/components/product-metrics';
 import { ProductTimeline, ProductTimelineTeaser } from '@/components/product-timeline';
@@ -41,6 +42,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
   if (!raw) notFound();
   // Bank Offer em rascunho: só o admin abre (a lista já esconde dos demais)
   if (raw.marketplace === 'bank_offers' && !raw.active && !viewer?.isAdmin) notFound();
+  // Suplementos das Bank Offers: só Franquia, Golden e admin (a lista já esconde dos demais)
+  if (isSupplementOffer(raw) && !canSeeSupplementOffers(viewer)) notFound();
   const product = toProduct(raw);
   const videos = await listProductVideos(product.id);
 

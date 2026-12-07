@@ -77,3 +77,16 @@ export function canSeeSupplementOffers(user: { isAdmin?: boolean; purchaseTier?:
   if (!user) return false;
   return Boolean(user.isAdmin) || user.purchaseTier === 'up1' || user.purchaseTier === 'up2';
 }
+
+/** Página de vendas da Franquia usada nas Bank Offers bloqueadas do catálogo. */
+export const FRANQUICIA_UPSELL_URL = 'https://ups.s4accelerator.com/?sck=up1s-blanca&ab=a';
+
+/** Link da Franquia com UTM dizendo que veio do catálogo e de qual oferta bloqueada. */
+export function franquiciaOfferUrl(offer: string): string {
+  const url = new URL(FRANQUICIA_UPSELL_URL);
+  url.searchParams.set('utm_source', 'catalogo');
+  url.searchParams.set('utm_medium', 'bank_offers');
+  url.searchParams.set('utm_campaign', 'franquicia');
+  url.searchParams.set('utm_content', offer);
+  return url.toString();
+}

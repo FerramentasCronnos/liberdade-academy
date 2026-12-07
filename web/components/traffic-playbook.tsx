@@ -102,24 +102,48 @@ function parseNumber(text: string) {
   return Number.isFinite(n) ? n : 0;
 }
 
-const VERDICT_STYLE: Record<Verdict, { label: string; className: string }> = {
-  avanza: { label: 'Avanza', className: 'bg-emerald-600 text-white' },
-  aumenta: { label: 'Aumenta', className: 'bg-blue-600 text-white' },
-  reduce: { label: 'Reduce', className: 'bg-amber-600 text-white' },
-  pausa: { label: 'Pausa', className: 'bg-red-600 text-white' },
+const VERDICT_STYLE: Record<Verdict, { label: string; box: string; badge: string }> = {
+  avanza: { label: 'Avanza', box: 'border-emerald-500 bg-emerald-500/10', badge: 'bg-emerald-600' },
+  aumenta: { label: 'Aumenta', box: 'border-blue-500 bg-blue-500/10', badge: 'bg-blue-600' },
+  reduce: { label: 'Reduce', box: 'border-amber-500 bg-amber-500/10', badge: 'bg-amber-600' },
+  pausa: { label: 'Pausa', box: 'border-red-500 bg-red-500/10', badge: 'bg-red-600' },
 };
 
-function NumberField({ label, value, onChange, prefix = '$' }: { label: string; value: string; onChange: (v: string) => void; prefix?: string }) {
+const PHASES = [
+  { n: 1, name: 'Prueba', days: 'Días 1 y 2', color: 'border-blue-500', tag: 'bg-blue-600' },
+  { n: 2, name: 'Preescala', days: 'Días 3 y 4', color: 'border-amber-500', tag: 'bg-amber-600' },
+  { n: 3, name: 'Escala', days: 'Día 5 en adelante', color: 'border-emerald-500', tag: 'bg-emerald-600' },
+] as const;
+
+type Tab = 'presupuesto' | 'checklist' | 'decision';
+
+function BigField({
+  label,
+  hint,
+  value,
+  onChange,
+  placeholder,
+  prefix = '$',
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  prefix?: string;
+}) {
   return (
     <label className="block">
-      <span className="text-[12px] font-semibold text-[var(--text-muted)]">{label}</span>
-      <span className="mt-1 flex items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 focus-within:border-[var(--brand)]">
-        {prefix && <span className="text-[14px] text-[var(--text-faint)]">{prefix}</span>}
+      <span className="block text-[14px] font-semibold text-[var(--text)]">{label}</span>
+      {hint && <span className="block text-[13px] text-[var(--text-muted)]">{hint}</span>}
+      <span className="mt-2 flex h-14 items-center rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 transition focus-within:border-[var(--brand)]">
+        {prefix && <span className="text-[20px] font-semibold text-[var(--text-muted)]">{prefix}</span>}
         <input
           inputMode="decimal"
           value={value}
+          placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-transparent px-1.5 py-2.5 text-[15px] font-semibold text-[var(--text)] outline-none"
+          className="w-full bg-transparent px-2 text-[20px] font-bold text-[var(--text)] outline-none placeholder:font-medium placeholder:text-[var(--text-faint)]"
         />
       </span>
     </label>
@@ -127,12 +151,14 @@ function NumberField({ label, value, onChange, prefix = '$' }: { label: string; 
 }
 
 export function TrafficPlaybook({ storageKey, defaultCommission, maxCac }: { storageKey: string; defaultCommission: number; maxCac: number }) {
+  const [tab, setTab] = useState<Tab>('presupuesto');
   const [invest, setInvest] = useState('');
   const [commissionText, setCommissionText] = useState(String(Math.round(defaultCommission * 100) / 100));
   const [phase, setPhase] = useState<1 | 2 | 3>(1);
   const [sales, setSales] = useState('');
   const [spend, setSpend] = useState('');
   const [missed, setMissed] = useState('0');
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
 
   const raw = useSyncExternalStore(subscribe, () => readStorage(storageKey), () => '');
   const done = useMemo(() => {
@@ -170,197 +196,272 @@ export function TrafficPlaybook({ storageKey, defaultCommission, maxCac }: { sto
         : decideTest(phase, parseNumber(sales));
 
   const progress = Math.round((done.size / TOTAL) * 100);
+  // grupo aberto: o que a pessoa escolheu ou o primeiro ainda incompleto
+  const currentGroup = openGroup ?? GROUPS.find((g) => g.items.some((i) => !done.has(i.id)))?.id ?? null;
+
+  const phaseRows = [
+    { daily: b.testDaily, unit: 'por día, por anuncio', total: `2 días = ${money(b.testTotal)} por anuncio`, goal: '2 ventas o más en 2 días' },
+    { daily: b.preDaily, unit: `por día (3 campañas de ${money(b.preDailyEach)})`, total: `2 días = ${money(b.preTotal)}`, goal: '3 ventas o más en cada campaña' },
+    {
+      daily: b.scaleDailyEach,
+      unit: 'por día, por campaña',
+      total: `6 a 10 campañas = ${money(b.scaleDailyMin)} a ${money(b.scaleDailyMax)} por día`,
+      goal: `CAC igual o menor a ${money(maxCac)}`,
+    },
+  ];
+
+  const tabs: Array<{ id: Tab; label: string; icon: string }> = [
+    { id: 'presupuesto', label: 'Presupuesto', icon: '💰' },
+    { id: 'checklist', label: `Checklist ${done.size}/${TOTAL}`, icon: '✅' },
+    { id: 'decision', label: '¿Qué hago?', icon: '🚦' },
+  ];
 
   return (
-    <section className="rounded-[24px] bg-[var(--bg-elevated)] p-5 shadow-[var(--shadow-soft)]">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]">Meta Ads · Playbook para afiliados</p>
-      <h3 className="mt-1 font-display text-[19px] font-semibold text-[var(--text)]">Plan de tráfico del MVA</h3>
-      <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
-        Calcula tu presupuesto, sigue tu checklist y decide qué hacer con cada campaña. Es el mismo paso a paso de las clases.
-      </p>
-
-      {/* Calculadora */}
-      <div className="mt-5 rounded-[18px] border border-[var(--border)] bg-[var(--bg)] p-4">
-        <p className="text-[14px] font-semibold text-[var(--text)]">1. ¿Cuánto tienes para invertir?</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <NumberField label="Dinero para anuncios (USD)" value={invest} onChange={setInvest} />
-          <NumberField label="Tu comisión por venta (USD)" value={commissionText} onChange={setCommissionText} />
-        </div>
-
-        {commission > 0 && (
-          <>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-[14px] border-t-4 border-blue-600 bg-[var(--bg-elevated)] p-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-blue-600">Fase 1 · Prueba</p>
-                <p className="mt-1 text-[18px] font-bold text-[var(--text)]">{money(b.testDaily)}/día</p>
-                <p className="text-[12px] text-[var(--text-muted)]">por anuncio · 2 días = {money(b.testTotal)}</p>
-              </div>
-              <div className="rounded-[14px] border-t-4 border-amber-600 bg-[var(--bg-elevated)] p-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700">Fase 2 · Preescala</p>
-                <p className="mt-1 text-[18px] font-bold text-[var(--text)]">{money(b.preDaily)}/día</p>
-                <p className="text-[12px] text-[var(--text-muted)]">
-                  3 campañas de {money(b.preDailyEach)} · 2 días = {money(b.preTotal)}
-                </p>
-              </div>
-              <div className="rounded-[14px] border-t-4 border-emerald-600 bg-[var(--bg-elevated)] p-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Fase 3 · Escala</p>
-                <p className="mt-1 text-[18px] font-bold text-[var(--text)]">{money(b.scaleDailyEach)}/día</p>
-                <p className="text-[12px] text-[var(--text-muted)]">
-                  por campaña · 6 a 10 campañas = {money(b.scaleDailyMin)} a {money(b.scaleDailyMax)}/día
-                </p>
-              </div>
-            </div>
-
-            {investValue > 0 && (
-              <div
-                className={`mt-3 rounded-[14px] px-4 py-3 text-[13.5px] leading-relaxed ${
-                  plan.coversPreScale ? 'bg-[var(--money-soft)] text-[var(--text)]' : 'bg-amber-500/10 text-[var(--text)]'
-                }`}
-              >
-                {plan.testsWithAll === 0 ? (
-                  <>
-                    Con {money(investValue)} todavía no alcanza para probar un anuncio. Necesitas {money(b.testTotal)} para la prueba y lo ideal es
-                    juntar <strong>{money(plan.minimumToStart)}</strong>, para tener también la preescala lista.
-                  </>
-                ) : plan.coversPreScale ? (
-                  <>
-                    Con {money(investValue)} puedes probar <strong>{plan.testsKeepingPreScale} {plan.testsKeepingPreScale === 1 ? 'anuncio' : 'anuncios'}</strong> y
-                    todavía guardar {money(b.preTotal)} para la preescala del que venda.
-                  </>
-                ) : (
-                  <>
-                    Con {money(investValue)} puedes probar <strong>{plan.testsWithAll} {plan.testsWithAll === 1 ? 'anuncio' : 'anuncios'}</strong>. Para tener también la
-                    preescala lista, lo ideal es juntar {money(plan.minimumToStart)}.
-                  </>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        <p className="mt-3 text-[12.5px] text-[var(--text-muted)]">
-          <strong className="text-[var(--text)]">Tu CAC máximo en el MVA: {money(maxCac)} por venta.</strong> En promedio, es lo máximo que deberías invertir en
-          anuncios para traer UNA venta.
-        </p>
+    <section className="overflow-hidden rounded-[24px] bg-[var(--bg-elevated)] shadow-[var(--shadow-soft)]">
+      <div className="bg-[image:var(--sidebar-bg)] px-5 py-5 text-white sm:px-6">
+        <p className="text-[12px] font-bold uppercase tracking-wider text-white/70">Meta Ads · Playbook para afiliados</p>
+        <h3 className="mt-1 font-display text-[22px] font-semibold leading-tight">Plan de tráfico del MVA</h3>
+        <p className="mt-1 text-[14px] text-white/80">Calcula tu presupuesto, sigue tu checklist y decide qué hacer con cada campaña.</p>
       </div>
 
-      {/* Semáforo */}
-      <div className="mt-4 rounded-[18px] border border-[var(--border)] bg-[var(--bg)] p-4">
-        <p className="text-[14px] font-semibold text-[var(--text)]">2. ¿Qué hago con mi campaña?</p>
-        <div className="mt-3 flex flex-wrap gap-1 rounded-xl bg-[var(--bg-sunken)] p-1">
-          {(
-            [
-              [1, 'Fase 1 · Prueba'],
-              [2, 'Fase 2 · Preescala'],
-              [3, 'Fase 3 · Escala'],
-            ] as const
-          ).map(([value, label]) => (
+      <div className="p-4 sm:p-6">
+        <div role="tablist" className="grid grid-cols-3 gap-2">
+          {tabs.map((t) => (
             <button
-              key={value}
+              key={t.id}
               type="button"
-              onClick={() => setPhase(value)}
-              aria-pressed={phase === value}
-              className={`flex-1 rounded-lg px-3 py-2 text-[12.5px] font-semibold transition ${
-                phase === value ? 'bg-[var(--brand)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-2 py-3 text-[13.5px] font-semibold transition sm:flex-row sm:gap-2 sm:text-[15px] ${
+                tab === t.id
+                  ? 'border-[var(--brand)] bg-[var(--brand)] text-white'
+                  : 'border-[var(--border-strong)] text-[var(--text)] hover:border-[var(--brand)]'
               }`}
             >
-              {label}
+              <span aria-hidden className="text-[18px]">
+                {t.icon}
+              </span>
+              {t.label}
             </button>
           ))}
         </div>
 
-        <div className={`mt-3 grid gap-3 ${phase === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-          {phase === 3 && <NumberField label="Gasto de ayer en esta campaña" value={spend} onChange={setSpend} />}
-          <NumberField
-            label={phase === 3 ? 'Ventas de ayer' : 'Ventas en los 2 días'}
-            value={sales}
-            onChange={setSales}
-            prefix=""
-          />
-          {phase === 3 && (
-            <NumberField label="Días seguidos sin cumplir (antes de ayer)" value={missed} onChange={setMissed} prefix="" />
-          )}
-        </div>
+        {tab === 'presupuesto' && (
+          <div className="mt-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <BigField label="¿Cuánto tienes para invertir?" hint="Dinero para anuncios, en dólares" value={invest} onChange={setInvest} placeholder="Ej.: 300" />
+              <BigField label="Tu comisión por venta" hint="Ya viene llenada; cámbiala si es otra" value={commissionText} onChange={setCommissionText} />
+            </div>
 
-        {decision ? (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[14px] bg-[var(--bg-elevated)] px-4 py-3">
-            <span className={`rounded-lg px-3 py-1 text-[12px] font-bold uppercase tracking-wide ${VERDICT_STYLE[decision.verdict].className}`}>
-              {VERDICT_STYLE[decision.verdict].label}
-            </span>
-            <p className="min-w-0 flex-1 text-[13.5px] text-[var(--text)]">
-              {decision.detail}
-              {phase === 3 && (
-                <span className="block text-[12px] text-[var(--text-muted)]">
-                  CAC de ayer: {parseNumber(sales) > 0 ? money(parseNumber(spend) / parseNumber(sales)) : 'sin ventas'} · máximo {money(maxCac)}
-                </span>
-              )}
-            </p>
+            {investValue > 0 && commission > 0 && (
+              <div
+                className={`mt-5 rounded-2xl border-2 p-5 ${plan.testsWithAll === 0 ? 'border-amber-500 bg-amber-500/10' : 'border-emerald-500 bg-emerald-500/10'}`}
+              >
+                {plan.testsWithAll === 0 ? (
+                  <>
+                    <p className="text-[15px] font-semibold text-[var(--text)]">Todavía no alcanza para probar un anuncio</p>
+                    <p className="mt-1 text-[14.5px] leading-relaxed text-[var(--text)]">
+                      Cada prueba cuesta {money(b.testTotal)}. Lo ideal es juntar <strong>{money(plan.minimumToStart)}</strong>: una prueba más la preescala.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[14px] font-semibold text-[var(--text-muted)]">Con {money(investValue)} puedes probar</p>
+                    <p className="font-display text-[34px] font-bold leading-tight text-[var(--text)]">
+                      {plan.coversPreScale ? plan.testsKeepingPreScale : plan.testsWithAll} {(plan.coversPreScale ? plan.testsKeepingPreScale : plan.testsWithAll) === 1 ? 'anuncio' : 'anuncios'}
+                    </p>
+                    <p className="mt-1 text-[14.5px] leading-relaxed text-[var(--text)]">
+                      {plan.coversPreScale
+                        ? `Y todavía guardas ${money(b.preTotal)} para la preescala del anuncio que venda.`
+                        : `Para tener también la preescala lista, lo ideal es juntar ${money(plan.minimumToStart)}.`}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {commission > 0 && (
+              <div className="mt-5 grid gap-3 lg:grid-cols-3">
+                {PHASES.map((p, i) => (
+                  <div key={p.n} className={`rounded-2xl border-2 ${p.color} bg-[var(--bg-elevated)] p-4`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`rounded-lg ${p.tag} px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide text-white`}>Fase {p.n}</span>
+                      <span className="text-[13px] font-medium text-[var(--text-muted)]">{p.days}</span>
+                    </div>
+                    <p className="mt-3 text-[16px] font-semibold text-[var(--text)]">{p.name}</p>
+                    <p className="font-display text-[28px] font-bold leading-tight text-[var(--text)]">{money(phaseRows[i].daily)}</p>
+                    <p className="text-[14px] text-[var(--text)]">{phaseRows[i].unit}</p>
+                    <p className="mt-2 text-[13.5px] text-[var(--text-muted)]">{phaseRows[i].total}</p>
+                    <p className="mt-3 border-t border-[var(--border-strong)] pt-3 text-[13.5px] text-[var(--text)]">
+                      <strong>Meta:</strong> {phaseRows[i].goal}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-5 flex items-start gap-3 rounded-2xl bg-[var(--brand)] p-4 text-white">
+              <span aria-hidden className="text-[22px]">
+                🎯
+              </span>
+              <p className="text-[14.5px] leading-relaxed">
+                <strong>Tu CAC máximo en el MVA: {money(maxCac)} por venta.</strong> En promedio, es lo máximo que deberías invertir en anuncios para traer UNA venta.
+              </p>
+            </div>
           </div>
-        ) : (
-          <p className="mt-3 text-[12.5px] text-[var(--text-faint)]">
-            {phase === 1 && 'Meta: 2 ventas o más en 2 días para avanzar.'}
-            {phase === 2 && 'Meta: 3 ventas o más en 2 días, en cada campaña por separado.'}
-            {phase === 3 && `Meta: vender con un CAC igual o menor a ${money(maxCac)}.`}
-          </p>
         )}
-      </div>
 
-      {/* Checklist */}
-      <div className="mt-4 rounded-[18px] border border-[var(--border)] bg-[var(--bg)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[14px] font-semibold text-[var(--text)]">3. Tu checklist</p>
-          <p className="text-[12.5px] font-semibold text-[var(--text-muted)]">
-            {done.size} de {TOTAL} · {progress}%
-          </p>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--bg-sunken)]">
-          <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${progress}%` }} />
-        </div>
+        {tab === 'checklist' && (
+          <div className="mt-6">
+            <div className="flex items-end justify-between gap-3">
+              <p className="text-[16px] font-semibold text-[var(--text)]">Tu avance</p>
+              <p className="text-[15px] font-bold text-[var(--text)]">
+                {done.size} de {TOTAL} <span className="font-medium text-[var(--text-muted)]">· {progress}%</span>
+              </p>
+            </div>
+            <div className="mt-2 h-3 overflow-hidden rounded-full bg-[var(--bg-sunken)] ring-1 ring-[var(--border-strong)]">
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progress}%` }} />
+            </div>
 
-        <div className="mt-3 flex flex-col gap-2">
-          {GROUPS.map((group) => {
-            const count = group.items.filter((i) => done.has(i.id)).length;
-            const complete = count === group.items.length;
-            return (
-              <details key={group.id} open={!complete} className="group rounded-[14px] bg-[var(--bg-elevated)] px-4 py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
-                  <span className="text-[13.5px] font-semibold text-[var(--text)]">
-                    {complete ? '✅ ' : ''}
-                    {group.title}
-                  </span>
-                  <span className="shrink-0 text-[12px] text-[var(--text-faint)]">
-                    {count}/{group.items.length}
-                  </span>
-                </summary>
-                <ul className="mt-2 flex flex-col gap-1">
-                  {group.items.map((item) => (
-                    <li key={item.id}>
-                      <label className="flex cursor-pointer items-start gap-3 rounded-lg px-1 py-1.5 hover:bg-[var(--bg)]">
-                        <input
-                          type="checkbox"
-                          checked={done.has(item.id)}
-                          onChange={() => toggle(item.id)}
-                          className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
-                        />
-                        <span className="min-w-0">
-                          <span className={`block text-[13.5px] ${done.has(item.id) ? 'text-[var(--text-faint)] line-through' : 'text-[var(--text)]'}`}>
-                            {item.title}
-                          </span>
-                          {item.detail && <span className="block text-[12px] text-[var(--text-muted)]">{item.detail}</span>}
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            );
-          })}
-        </div>
+            <ol className="mt-5 flex flex-col gap-3">
+              {GROUPS.map((group, index) => {
+                const count = group.items.filter((i) => done.has(i.id)).length;
+                const complete = count === group.items.length;
+                const open = currentGroup === group.id;
+                return (
+                  <li key={group.id} className={`rounded-2xl border-2 ${open ? 'border-[var(--brand)]' : 'border-[var(--border-strong)]'}`}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenGroup(open ? '' : group.id)}
+                      aria-expanded={open}
+                      className="flex w-full items-center gap-3 px-4 py-4 text-left"
+                    >
+                      <span
+                        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[15px] font-bold ${
+                          complete ? 'bg-emerald-500 text-white' : 'bg-[var(--bg-sunken)] text-[var(--text)] ring-1 ring-[var(--border-strong)]'
+                        }`}
+                      >
+                        {complete ? '✓' : index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 text-[15.5px] font-semibold text-[var(--text)]">{group.title}</span>
+                      <span className="shrink-0 rounded-full bg-[var(--bg-sunken)] px-2.5 py-1 text-[13px] font-semibold text-[var(--text)]">
+                        {count}/{group.items.length}
+                      </span>
+                      <span aria-hidden className={`shrink-0 text-[var(--text-muted)] transition ${open ? 'rotate-180' : ''}`}>
+                        ▾
+                      </span>
+                    </button>
 
-        <p className="mt-3 text-[12px] text-[var(--text-faint)]">
-          Mejores países: Perú, EE. UU., México, Canadá, España, Ecuador y Bolivia. Intermedios: Puerto Rico, República Dominicana, Italia, Guatemala,
-          Honduras, Nicaragua y Argentina. Tu checklist queda guardado en este navegador.
-        </p>
+                    {open && (
+                      <ul className="flex flex-col gap-2 px-3 pb-3">
+                        {group.items.map((item) => {
+                          const checked = done.has(item.id);
+                          return (
+                            <li key={item.id}>
+                              <label
+                                className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 transition ${
+                                  checked ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-[var(--border-strong)] hover:border-[var(--brand)]'
+                                }`}
+                              >
+                                <input type="checkbox" checked={checked} onChange={() => toggle(item.id)} className="peer sr-only" />
+                                <span
+                                  aria-hidden
+                                  className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 text-[14px] font-bold text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--brand)] ${
+                                    checked ? 'border-emerald-500 bg-emerald-500' : 'border-[var(--text-faint)] bg-[var(--bg-elevated)]'
+                                  }`}
+                                >
+                                  {checked ? '✓' : ''}
+                                </span>
+                                <span className="min-w-0">
+                                  <span className={`block text-[15px] font-semibold ${checked ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text)]'}`}>
+                                    {item.title}
+                                  </span>
+                                  {item.detail && <span className="mt-0.5 block text-[14px] leading-snug text-[var(--text-muted)]">{item.detail}</span>}
+                                </span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border-2 border-emerald-500 p-4">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-emerald-600">Mejores países</p>
+                <p className="mt-1 text-[14px] text-[var(--text)]">Perú, EE. UU., México, Canadá, España, Ecuador y Bolivia</p>
+              </div>
+              <div className="rounded-2xl border-2 border-amber-500 p-4">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-amber-600">Intermedios</p>
+                <p className="mt-1 text-[14px] text-[var(--text)]">Puerto Rico, Rep. Dominicana, Italia, Guatemala, Honduras, Nicaragua y Argentina</p>
+              </div>
+              <div className="rounded-2xl border-2 border-red-500 p-4">
+                <p className="text-[13px] font-bold uppercase tracking-wide text-red-600">Excluir</p>
+                <p className="mt-1 text-[14px] text-[var(--text)]">Chile, Venezuela, Taiwán, Singapur e India</p>
+              </div>
+            </div>
+            <p className="mt-3 text-[13px] text-[var(--text-muted)]">Tu checklist queda guardado en este navegador.</p>
+          </div>
+        )}
+
+        {tab === 'decision' && (
+          <div className="mt-6">
+            <p className="text-[16px] font-semibold text-[var(--text)]">¿En qué fase está tu campaña?</p>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {PHASES.map((p) => (
+                <button
+                  key={p.n}
+                  type="button"
+                  onClick={() => setPhase(p.n)}
+                  aria-pressed={phase === p.n}
+                  className={`rounded-2xl border-2 px-2 py-3 text-center transition ${
+                    phase === p.n ? `${p.color} ${p.tag} text-white` : 'border-[var(--border-strong)] text-[var(--text)] hover:border-[var(--brand)]'
+                  }`}
+                >
+                  <span className="block text-[12px] font-bold uppercase tracking-wide opacity-80">Fase {p.n}</span>
+                  <span className="block text-[15px] font-semibold">{p.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className={`mt-5 grid gap-4 ${phase === 3 ? 'sm:grid-cols-3' : 'sm:max-w-[360px]'}`}>
+              {phase === 3 && <BigField label="Gasto de ayer" hint="En esta campaña" value={spend} onChange={setSpend} placeholder="0" />}
+              <BigField
+                label={phase === 3 ? 'Ventas de ayer' : 'Ventas en los 2 días'}
+                hint={phase === 2 ? 'De una campaña' : phase === 1 ? 'De esta campaña' : 'En esta campaña'}
+                value={sales}
+                onChange={setSales}
+                placeholder="0"
+                prefix=""
+              />
+              {phase === 3 && <BigField label="Días seguidos sin cumplir" hint="Antes de ayer" value={missed} onChange={setMissed} prefix="" />}
+            </div>
+
+            {decision ? (
+              <div className={`mt-5 rounded-2xl border-2 p-5 ${VERDICT_STYLE[decision.verdict].box}`}>
+                <span className={`inline-block rounded-xl px-4 py-1.5 text-[18px] font-bold uppercase tracking-wide text-white ${VERDICT_STYLE[decision.verdict].badge}`}>
+                  {VERDICT_STYLE[decision.verdict].label}
+                </span>
+                <p className="mt-3 text-[16px] font-medium leading-relaxed text-[var(--text)]">{decision.detail}</p>
+                {phase === 3 && (
+                  <p className="mt-1 text-[14px] text-[var(--text-muted)]">
+                    CAC de ayer: {parseNumber(sales) > 0 ? money(parseNumber(spend) / parseNumber(sales)) : 'sin ventas'} · máximo {money(maxCac)}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-5 rounded-2xl bg-[var(--bg-sunken)] p-4 text-[14.5px] text-[var(--text)]">
+                {phase === 1 && 'Meta: 2 ventas o más en 2 días para avanzar a la preescala.'}
+                {phase === 2 && 'Meta: 3 ventas o más en 2 días, en cada campaña por separado.'}
+                {phase === 3 && `Meta: vender con un CAC igual o menor a ${money(maxCac)}. Llena el gasto y las ventas de ayer.`}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

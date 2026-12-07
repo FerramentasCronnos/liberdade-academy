@@ -13,6 +13,8 @@ import { presellLinks } from '@/lib/presell-link';
 import { canSeeSupplementOffers, isSupplementOffer } from '@/lib/purchase-tier';
 import { ProductGallery } from '@/components/product-gallery';
 import { TrafficPlaybook } from '@/components/traffic-playbook';
+import { UpsellAffiliateBlock, type UpsellOffer } from '@/components/upsell-affiliate-block';
+import { prisma } from '@/lib/db';
 import { MAX_CAC } from '@/lib/traffic-plan';
 import { ProductMetrics } from '@/components/product-metrics';
 import { ProductTimeline, ProductTimelineTeaser } from '@/components/product-timeline';
@@ -35,6 +37,28 @@ export async function generateMetadata({ params }: { params: Params }) {
   return { title: product ? `${product.name} · MVA` : 'Producto' };
 }
 
+/** Upsells do MVA (Franquicia e Golden Ticket) cadastrados como Bank Offers, para o bloco "Gana también en los upsells". */
+const MVA_UPSELLS = ['franquicia', 'golden-ticket'];
+
+async function mvaUpsells(): Promise<UpsellOffer[]> {
+  const rows = await prisma.product
+    .findMany({
+      where: { provider: 'bank_offers', externalId: { in: MVA_UPSELLS }, active: true },
+      select: { id: true, externalId: true, name: true, image: true, price: true, commission: true, resources: true },
+    })
+    .catch(() => []);
+  return rows
+    .sort((a, b) => MVA_UPSELLS.indexOf(a.externalId ?? '') - MVA_UPSELLS.indexOf(b.externalId ?? ''))
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      image: r.image,
+      price: r.price,
+      commission: r.commission ?? 0,
+      affiliateUrl: (r.resources as Array<{ kind: string; url: string }> | null)?.find((x) => x.kind === 'affiliate')?.url,
+    }));
+}
+
 export default async function ProductPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const userId = await getUserId();
   if (!userId) redirect('/login');
@@ -49,6 +73,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
   if (isSupplementOffer(raw) && !canSeeSupplementOffers(viewer)) notFound();
   const product = toProduct(raw);
   const videos = await listProductVideos(product.id);
+  const upsells = product.marketplace === 'bank_offers' && product.externalId === 'mva' ? await mvaUpsells() : [];
 
   const marketplace = MARKETPLACE_BY_ID[product.marketplace];
   const rate = product.commission ?? product.commissionEstimated;
@@ -151,6 +176,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
                 </div>
 
                 {timeline && <ProductTimelineTeaser timeline={timeline} href={`${baseHref}?tab=historia`} />}
+
+                {upsells.length > 0 && (
+                  <UpsellAffiliateBlock mainCommission={product.commissionAmount ?? product.commissionValue ?? 0} offers={upsells} />
+                )}
 
                 {product.marketplace === 'bank_offers' && product.externalId && MAX_CAC[product.externalId] != null && (
                   <TrafficPlaybook

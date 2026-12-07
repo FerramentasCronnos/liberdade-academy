@@ -12,6 +12,8 @@ import { AffiliateLinksCard, affiliatePlatform } from '@/components/affiliate-li
 import { presellLinks } from '@/lib/presell-link';
 import { canSeeSupplementOffers, isSupplementOffer } from '@/lib/purchase-tier';
 import { ProductGallery } from '@/components/product-gallery';
+import { TrafficPlaybook } from '@/components/traffic-playbook';
+import { MAX_CAC } from '@/lib/traffic-plan';
 import { ProductMetrics } from '@/components/product-metrics';
 import { ProductTimeline, ProductTimelineTeaser } from '@/components/product-timeline';
 import { productTimeline } from '@/lib/product-timeline';
@@ -34,7 +36,8 @@ export async function generateMetadata({ params }: { params: Params }) {
 }
 
 export default async function ProductPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  if (!(await getUserId())) redirect('/login');
+  const userId = await getUserId();
+  if (!userId) redirect('/login');
   const viewer = await getCurrentUser();
 
   const { id } = await params;
@@ -148,6 +151,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
                 </div>
 
                 {timeline && <ProductTimelineTeaser timeline={timeline} href={`${baseHref}?tab=historia`} />}
+
+                {product.marketplace === 'bank_offers' && product.externalId && MAX_CAC[product.externalId] != null && (
+                  <TrafficPlaybook
+                    storageKey={`playbook:${product.externalId}:${userId}`}
+                    defaultCommission={product.commissionAmount ?? product.commissionValue ?? 0}
+                    maxCac={MAX_CAC[product.externalId]}
+                  />
+                )}
 
                 {product.marketplace === 'bank_offers' && <BankOfferResources resources={product.resources} />}
 

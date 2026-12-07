@@ -26,10 +26,16 @@ export async function BankOfferResources({
   resources?: Array<{ kind: string; label: string; url: string }>;
 }) {
   // o link de afiliação (Hotmart) fica no card ao lado da comissão, não aqui
-  const items = resources.filter((r) => r.kind !== 'affiliate');
+  const items = resources.filter((r) => r.kind !== 'affiliate' && r.kind !== 'creatives_more');
   const folderId = driveFolderId(resources);
   const groups = folderId ? await listDriveFolderGroups(folderId) : [];
   const folderUrl = resources.find((x) => x.kind === 'creatives')?.url ?? '';
+  // "creatives_more": pasta com os outros anúncios, para testar (fica fechada, abaixo dos melhores)
+  const moreUrl = resources.find((x) => x.kind === 'creatives_more')?.url ?? '';
+  const moreId = moreUrl.match(/folders\/([A-Za-z0-9_-]+)/)?.[1];
+  const moreGroups = moreId ? await listDriveFolderGroups(moreId) : [];
+  const moreCount = moreGroups.reduce((n, g) => n + g.files.length, 0);
+  const bestTitle = moreId ? '🏆 Mejores anuncios' : undefined;
   return (
     <section className="rounded-[24px] bg-[var(--bg-elevated)] p-5 shadow-[var(--shadow-soft)]">
       <h3 className="font-display text-[16px] font-semibold text-[var(--text)]">Recursos para afiliados</h3>
@@ -42,7 +48,7 @@ export async function BankOfferResources({
           key={group.folderUrl}
           files={group.files}
           folderUrl={group.name ? group.folderUrl : folderUrl}
-          title={group.name ? `🎬 ${group.name}` : undefined}
+          title={group.name ? `🎬 ${group.name}` : bestTitle}
           linkLabel={group.name ? 'Abrir en Drive' : undefined}
         />
       ))}
@@ -61,6 +67,37 @@ export async function BankOfferResources({
             loading="lazy"
           />
         </div>
+      )}
+
+      {moreId && (
+        <details className="mt-4 rounded-[18px] border border-[var(--border)] bg-[var(--bg)] p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
+            <span>
+              <span className="block text-[13.5px] font-semibold text-[var(--text)]">📂 Más anuncios para probar</span>
+              <span className="block text-[11.5px] text-[var(--text-faint)]">
+                {moreCount > 0 ? `${moreCount} archivos · ` : ''}haz clic para abrir la carpeta
+              </span>
+            </span>
+            <span className="text-[12.5px] font-semibold text-[var(--brand)]">Abrir</span>
+          </summary>
+          {moreGroups.map((group) => (
+            <DriveCreatives
+              key={group.folderUrl}
+              files={group.files}
+              folderUrl={group.folderUrl}
+              title={group.name ? `🎬 ${group.name}` : '🎬 Otros anuncios'}
+              linkLabel="Abrir en Drive"
+            />
+          ))}
+          {moreGroups.length === 0 && (
+            <iframe
+              src={`https://drive.google.com/embeddedfolderview?id=${moreId}#grid`}
+              title="Más anuncios"
+              className="mt-3 h-[460px] w-full rounded-[14px] border-0 bg-white"
+              loading="lazy"
+            />
+          )}
+        </details>
       )}
 
       {items.length > 0 && (

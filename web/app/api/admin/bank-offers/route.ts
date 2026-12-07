@@ -112,9 +112,39 @@ export async function GET(request: Request) {
   const offers = await prisma.product.findMany({
     where: { provider: PROVIDER },
     orderBy: { createdAt: 'asc' },
-    select: { id: true, externalId: true, name: true, price: true, commission: true, active: true, image: true, productUrl: true },
+    select: {
+      id: true,
+      externalId: true,
+      name: true,
+      price: true,
+      commission: true,
+      commissionAmount: true,
+      category: true,
+      active: true,
+      image: true,
+      productUrl: true,
+      resources: true,
+    },
   });
   return NextResponse.json({ offers });
+}
+
+/** PATCH { slug, resources }: troca só os recursos (criativos, presell, link de afiliado), sem mexer no resto da oferta. */
+export async function PATCH(request: Request) {
+  if (!authorized(request)) return NextResponse.json({ message: 'No autorizado.' }, { status: 401 });
+  const { slug, resources } = (await request.json().catch(() => ({}))) as {
+    slug?: string;
+    resources?: Array<{ kind: string; label: string; url: string }> | null;
+  };
+  if (!slug || resources === undefined) return NextResponse.json({ message: 'slug e resources' }, { status: 400 });
+  if (resources !== null && (!Array.isArray(resources) || resources.some((r) => !r?.kind || !r?.url))) {
+    return NextResponse.json({ message: 'resources inválido' }, { status: 400 });
+  }
+  const updated = await prisma.product.updateMany({
+    where: { provider: PROVIDER, externalId: slug.trim().toLowerCase() },
+    data: { resources: resources === null ? Prisma.DbNull : resources },
+  });
+  return NextResponse.json({ updated: updated.count });
 }
 
 export async function DELETE(request: Request) {

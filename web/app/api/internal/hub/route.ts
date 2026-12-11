@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { hubGrantTier, hubList, hubLookup, hubSendPasswordEmail, hubSendReset, hubSetPassword, hubSupportChat, hubSupportRecent, validHubToken } from '@/lib/hub';
+import { hubGrantTier, hubList, hubLookup, hubRevokeAccess, hubSendPasswordEmail, hubSendReset, hubSetPassword, hubSupportChat, hubSupportRecent, validHubToken } from '@/lib/hub';
 
 // Porta interna do Admin MVA (painel geral do MVA). Só ele conhece a chave (ver lib/hub.ts).
 export const runtime = 'nodejs';
@@ -14,6 +14,7 @@ const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('support-recent'), days: z.number().int().min(1).max(90).default(14) }),
   z.object({ action: z.literal('set-password'), email, password: z.string().min(8).max(200) }),
   z.object({ action: z.literal('send-reset'), email }),
+  z.object({ action: z.literal('revoke-access'), email }),
   z.object({ action: z.literal('grant-tier'), email, tier: z.enum(['up1', 'up2']) }),
   z.object({
     action: z.literal('send-password-email'),
@@ -43,6 +44,8 @@ export async function POST(request: Request) {
         return NextResponse.json(await hubSetPassword(body.email, body.password));
       case 'send-reset':
         return NextResponse.json(await hubSendReset(body.email));
+      case 'revoke-access':
+        return NextResponse.json(await hubRevokeAccess(body.email));
       case 'grant-tier':
         return NextResponse.json(await hubGrantTier(body.email, body.tier));
       case 'send-password-email':

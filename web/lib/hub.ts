@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { revokeAccess } from '@/lib/access';
 import { prisma } from '@/lib/db';
 import { ASSISTANTS, type AssistantId } from '@/lib/assistant';
 import { activityDay } from '@/lib/activity';
@@ -318,6 +319,15 @@ export async function hubGrantTier(email: string, tier: Exclude<PurchaseTier, 'm
   if (TIER_RANK[current] >= TIER_RANK[tier]) return { status: 'already', tier: current };
   await prisma.user.update({ where: { id: u.id }, data: { purchaseTierOverride: tier } });
   return { status: 'granted', tier };
+}
+
+/** Reembolso resolvido fora das lojas ligadas ao catálogo (JVZoo, por exemplo): bloqueia a conta como um reembolso normal. */
+export async function hubRevokeAccess(email: string) {
+  const u = await findUser(email);
+  if (!u) return { status: 'not_found' };
+  if (u.planSource === REVOKED) return { status: 'already' };
+  const { revoked } = await revokeAccess(u.email);
+  return { status: revoked ? 'revoked' : 'refused' };
 }
 
 /** Senha nova definida pela equipe (a mesma nos três sistemas). Conta bloqueada por reembolso continua bloqueada. */

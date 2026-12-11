@@ -331,6 +331,18 @@ export async function hubRevokeAccess(email: string) {
 }
 
 /** Senha nova definida pela equipe (a mesma nos três sistemas). Conta bloqueada por reembolso continua bloqueada. */
+/** Corrige o e-mail da conta (a pessoa comprou com o errado). Plano, compras e senha continuam. */
+export async function hubChangeEmail(email: string, newEmail: string) {
+  const u = await findUser(email);
+  if (!u) return { status: 'not_found' };
+  const to = newEmail.trim().toLowerCase();
+  if (u.email === to) return { status: 'changed' };
+  if (u.isAdmin) return { status: 'refused' };
+  if (await findUser(to)) return { status: 'taken' };
+  await prisma.user.update({ where: { id: u.id }, data: { email: to } });
+  return { status: 'changed' };
+}
+
 export async function hubSetPassword(email: string, password: string) {
   const u = await findUser(email);
   if (!u) return { status: 'not_found' };

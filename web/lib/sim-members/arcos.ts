@@ -131,4 +131,25 @@ export const ARCOS: Arco[] = [
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'sumas tu experiencia con eso mismo, corto.' },
     ],
   },
+  {
+    id: 'elogio',
+    nombre: 'Elogio de clase o del soporte',
+    actores: ['empolgado', 'duvida', 'veterano', 'nicho', 'curioso'],
+    ayudantes: ['empolgado', 'activo', 'veterano'],
+    pasos: [
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'consejos', categoria: 'dica', guia: 'elogias una clase que te sirvió o al soporte que te respondió rápido: cuenta qué clase, qué te aclaró y por qué te gustó. Sin sonar a publicidad ni a equipo.' },
+      { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'coincides con esa misma clase o con el soporte y sumas tu experiencia en una o dos frases.' },
+    ],
+  },
+  {
+    id: 'duvida-trafico',
+    nombre: 'Duda de tráfico o campañas',
+    actores: ['duvida', 'empolgado', 'nicho'],
+    ayudantes: ['veterano', 'activo', 'empolgado'],
+    pasos: [
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'dudas', categoria: 'duvida', guia: 'preguntas sobre tráfico: cómo configurar la campaña, cuánto invertir por día, por qué los videos no levantan vistas o cómo segmentar. Duda concreta y honesta, como de quien está recién empezando.', fragmento: true },
+      { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'respondes con tu experiencia real sobre tráfico o campañas, en dos o tres frases simples. Si citas una clase, menciona el nombre real.', fragmento: true },
+      { dia: 1, papel: 'actor', acao: 'comentario', guia: 'agradeces corto y cuentas qué ajuste vas a probar.' },
+    ],
+  },
 ];

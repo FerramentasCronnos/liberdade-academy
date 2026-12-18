@@ -66,8 +66,8 @@ test('travados têm arco de desánimo e céticos terminam defendiendo (onda 3)',
   const { eventos } = plano();
   const ceticoFinal = eventos.filter((e) => e.arco === 'cetico-defensor' && e.paso === 3);
   assert.equal(ceticoFinal.length, 4);
-  assert.ok(ceticoFinal.every((e) => e.dia >= 8 && e.dia <= 11));
+  assert.ok(ceticoFinal.every((e) => e.dia >= 7 && e.dia <= 10));
   const resultados = eventos.filter((e) => e.arco === 'resultado' && e.paso === 0);
-  assert.ok(resultados.some((e) => e.dia >= 5 && e.dia <= 7), 'faltam pequenas vitórias na onda 2');
+  assert.ok(resultados.some((e) => e.dia <= 3), 'faltam resultados nos primeiros días');
   assert.ok(resultados.filter((e) => e.dia >= 10).length >= 7, 'grosso dos resultados fora da onda 3');
 });

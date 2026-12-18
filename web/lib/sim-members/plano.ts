@@ -188,7 +188,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     return peso(a) - peso(b);
   });
   const quantosPres = 34;
-  const presPorDia = [8, 10, 9, 7];
+  const presPorDia = [4, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
   let idxPres = 0;
   const apresentados = new Set<string>();
   presPorDia.forEach((quantos, di) => {
@@ -209,7 +209,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     if (!a1) return;
     const a2 = sortearPersona(rCur, ['duvida', 'activo'], new Set([actor.id, a1.id]));
     if (!a2) return;
-    const diaInicio = 2 + (i % 6);
+    const diaInicio = 1 + (i % 6);
     instanciasGerais.push(instanciar('curioso', i, diaInicio, actor, [a1, a2], (p) => opcional('curioso', i, p, 4), ocupacao));
   });
 
@@ -219,7 +219,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     const rCet = prng(`cetico-ayudante#${i}`);
     const a1 = sortearPersona(rCet, ['veterano', 'empolgado'], new Set([actor.id]));
     if (!a1) return;
-    instanciasGerais.push(instanciar('cetico-defensor', i, 3 + i, actor, [a1], (p) => opcional('cetico-defensor', i, p, 4), ocupacao));
+    instanciasGerais.push(instanciar('cetico-defensor', i, 2 + i, actor, [a1], (p) => opcional('cetico-defensor', i, p, 4), ocupacao));
   });
 
   /* ----- Onda 2: dudas con ayuda (días 3–9), desanimados (4–9), nichos (5–8) */
@@ -229,7 +229,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
   actoresDuv.forEach((actor, i) => {
     const a1 = sortearPersona(rDuv, ['veterano', 'activo'], new Set([actor.id]));
     if (!a1) return;
-    instanciasGerais.push(instanciar('duvida-ayuda', i, 3 + (i % 7), actor, [a1], (p) => opcional('duvida-ayuda', i, p, 4), ocupacao));
+    instanciasGerais.push(instanciar('duvida-ayuda', i, 1 + (i % 9), actor, [a1], (p) => opcional('duvida-ayuda', i, p, 4), ocupacao));
   });
 
   porTipo('travado').forEach((actor, i) => {
@@ -238,14 +238,14 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     if (!a1) return;
     const a2 = sortearPersona(rDes, ['veterano', 'empolgado'], new Set([actor.id, a1.id]));
     if (!a2) return;
-    instanciasGerais.push(instanciar('desanimado', i, 4 + (i % 6), actor, [a1, a2], (p) => opcional('desanimado', i, p, 5), ocupacao));
+    instanciasGerais.push(instanciar('desanimado', i, 2 + (i % 6), actor, [a1, a2], (p) => opcional('desanimado', i, p, 5), ocupacao));
   });
 
   porTipo('nicho').forEach((actor, i) => {
     const rNic = prng(`nicho-ayudante#${i}`);
     const a1 = sortearPersona(rNic, ['veterano', 'activo', 'empolgado'], new Set([actor.id]));
     if (!a1) return;
-    instanciasGerais.push(instanciar('nicho', i, 5 + (i % 4), actor, [a1], (p) => opcional('nicho', i, p, 3), ocupacao));
+    instanciasGerais.push(instanciar('nicho', i, 2 + (i % 4), actor, [a1], (p) => opcional('nicho', i, p, 3), ocupacao));
   });
 
   /* ----- Onda 3 (días 10–13): resultados — empolgados que conseguiram,
@@ -263,8 +263,26 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     const a2 = sortearPersona(rRes, ['empolgado', 'veterano', 'nicho', 'duvida'], new Set([actor.id, a1.id]));
     if (!a2) return;
     // primeiras pequenas vitórias já na onda 2 (días 5–7); o grosso fecha na onda 3
-    const diaInicio = i < 3 ? 5 + i : 10 + ((i - 3) % 4);
+    const diaInicio = i < 3 ? 1 + i : 10 + ((i - 3) % 4);
     instanciasGerais.push(instanciar('resultado', i, diaInicio, actor, [a1, a2], (p) => opcional('resultado', i, p, 5), ocupacao));
+  });
+
+  /* ----- Elogios y dudas de tráfico desde los primeros días (variedad en el feed) */
+
+  const rElog = prng('elogios');
+  const elogActores = [...porTipo('empolgado').slice(4, 6), ...porTipo('duvida').slice(12, 14)];
+  elogActores.forEach((actor, i) => {
+    const a1 = sortearPersona(rElog, ['empolgado', 'activo', 'veterano'], new Set([actor.id]));
+    if (!a1) return;
+    instanciasGerais.push(instanciar('elogio', i, 1 + (i % 4), actor, [a1], (p) => opcional('elogio', i, p, 2), ocupacao));
+  });
+
+  const rTra = prng('trafico');
+  const traActores = [...porTipo('duvida').slice(0, 2), ...porTipo('empolgado').slice(6, 8)];
+  traActores.forEach((actor, i) => {
+    const a1 = sortearPersona(rTra, ['veterano', 'activo', 'empolgado'], new Set([actor.id]));
+    if (!a1) return;
+    instanciasGerais.push(instanciar('duvida-trafico', i, 1 + (i % 4), actor, [a1], (p) => opcional('duvida-trafico', i, p, 3), ocupacao));
   });
 
   /* ----- Charlas sueltas durante todo el plan (hiperactivos cada 2 días) */

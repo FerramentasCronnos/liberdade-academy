@@ -18,10 +18,12 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
+  // aceita o CRON_SECRET (cron da Vercel) e o SIM_TICK_KEY (gatilho externo)
+  const tokens = [process.env.CRON_SECRET, process.env.SIM_TICK_KEY].filter(Boolean);
   // no preview o deploy já tem proteção do Vercel: libera testes manuais
   const preview = process.env.VERCEL_ENV === 'preview';
-  if (!preview && secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
+  const auth = request.headers.get('authorization');
+  if (!preview && tokens.length && !tokens.some((t) => auth === `Bearer ${t}`)) {
     return NextResponse.json({ message: 'No autorizado.' }, { status: 401 });
   }
 

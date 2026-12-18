@@ -192,9 +192,11 @@ async function executados() {
  * do modelo): o post ainda vai ser gerado, então o comentário volta ao plano.
  */
 async function limparOmitidosOrfaos() {
-  const logs = await prisma.simMemberLog.findMany({ where: { estado: 'omitido' }, select: { id: true, eventoId: true } });
+  // olha TODOS os logs: o post do arco pode estar 'ok' (não só 'omitido')
+  const logs = await prisma.simMemberLog.findMany({ where: { eventoId: { not: 'ciclo-ultima' } }, select: { id: true, eventoId: true, estado: true } });
   const ids = new Set(logs.map((l) => l.eventoId));
   const orfaos = logs.filter((l) => {
+    if (l.estado !== 'omitido') return false;
     const m = l.eventoId.match(/^(.*)#p(\d+)$/);
     if (!m || m[2] === '0') return false;
     return !ids.has(`${m[1]}#p0`);

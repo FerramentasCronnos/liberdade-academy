@@ -1,0 +1,25 @@
+name: Membros simulados (movimento 24h)
+
+# O plano Hobby da Vercel só deixa cron diário; este gatilho externo chama a
+# rota a cada 20 min para a comunidade ter movimento nas 24h, mesmo sem ninguém
+# logado. A rota respeita o relógio do plano de 14 dias (SIM_MEMBERS_START).
+on:
+  schedule:
+    - cron: '*/20 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sim-members-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Disparar ciclo
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS -m 150 -H "Authorization: Bearer $CRON_SECRET" \
+            https://catalogo.s4accelerator.com/api/cron/sim-members | head -c 1200

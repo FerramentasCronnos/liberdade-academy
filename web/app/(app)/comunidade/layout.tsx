@@ -3,6 +3,7 @@ import { CommunityShell } from '@/components/community/shell';
 import { prisma } from '@/lib/db';
 import { CommunityCard } from '@/components/community/community-card';
 import { getCommunitySidebar, listSpaces, publishDueAnnouncements } from '@/lib/community-data';
+import { agendarCicloPorVisita } from '@/lib/sim-members/motor';
 import { getCurrentUser } from '@/lib/session';
 
 export default async function CommunityLayout({ children }: { children: React.ReactNode }) {
@@ -12,6 +13,9 @@ export default async function CommunityLayout({ children }: { children: React.Re
   // sem cron frequente no plano atual, quem abre a comunidade dispara os
   // anúncios agendados que venceram (uma consulta indexada, barata)
   await publishDueAnnouncements().catch(() => undefined);
+
+  // membros simulados: a comunidade se move enquanto alguém está olhando
+  await agendarCicloPorVisita();
 
   // a presença do "online agora" é marcada no layout do app (todas as telas)
 

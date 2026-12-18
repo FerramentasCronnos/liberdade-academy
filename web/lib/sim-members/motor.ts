@@ -226,7 +226,7 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
     await sincronizarPerfis().catch(() => undefined);
   }
   const ya = await executados();
-  const vencidos = eventosVencidos(dia, hora, ya).slice(0, LIMITE_POR_CICLO);
+  const vencidos = eventosVencidos(dia, hora, ya).slice(0, 12); // pula opcionais até publicar 1
   const resultados: ResultadoEvento[] = [];
   // modo prueba: textos dos posts gerados nesta rodada, para os comentários
   const postsPrueba = new Map<string, { personaId: string; texto: string }>();
@@ -293,6 +293,7 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
       console.error('[sim-members]', e.id, r.error);
     }
     resultados.push(r);
+    if (!opciones.prueba && resultados.length >= LIMITE_POR_CICLO) break;
   }
 
   if (!opciones.prueba && resultados.length === 0) await tareasDinamicas(dia, hora);

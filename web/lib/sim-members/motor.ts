@@ -12,6 +12,7 @@
  */
 
 import bcrypt from 'bcryptjs';
+import { waitUntil } from '@vercel/functions';
 import { prisma } from '@/lib/db';
 import { retrieve } from '@/lib/assistant';
 import { addComment, createSpacePost } from '@/lib/community-data';
@@ -351,6 +352,31 @@ export async function informe() {
     ultimas24h: { postsSim, comentariosSim, likesSim, respuestasAReales, postsHumanos, comentariosHumanosEnSim: humanos, enRevision },
     totalEventosPlano: plano().eventos.length,
   };
+}
+
+/**
+ * Ciclo disparado por visita à comunidade (padrão do projeto: sem cron
+ * frequente no plano atual). Freio de 10 minutos para não gerar mensagem a
+ * cada carregamento de página; roda depois da resposta HTTP.
+ */
+export async function agendarCicloPorVisita() {
+  if (!ativado()) return;
+  try {
+    const ultima = await prisma.simMemberLog.findFirst({ where: { eventoId: 'ciclo-ultima' } });
+    if (ultima && Date.now() - ultima.createdAt.getTime() < 10 * 60_000) return;
+    await prisma.simMemberLog.upsert({
+      where: { eventoId: 'ciclo-ultima' },
+      update: { createdAt: new Date() },
+      create: { eventoId: 'ciclo-ultima', personaId: '-', dia: diaAtual() ?? 0, acao: 'ciclo', estado: 'ok' },
+    });
+  } catch {
+    return; // banco indisponível: melhor não travar a página
+  }
+  waitUntil(
+    ejecutarCiclo()
+      .then((r) => console.log('[sim-members] ciclo por visita:', r.length, 'eventos'))
+      .catch((e) => console.error('[sim-members] ciclo por visita', e)),
+  );
 }
 
 export { esPersonaSimulada };

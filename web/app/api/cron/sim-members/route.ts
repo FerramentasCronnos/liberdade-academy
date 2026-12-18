@@ -39,6 +39,9 @@ export async function GET(request: Request) {
   if (!prueba && !ativado()) {
     return NextResponse.json({ ok: false, mensaje: 'SIM_MEMBERS_ENABLED no está en 1 (o falta OPENROUTER_API_KEY).', dia: diaAtual() }, { status: 200 });
   }
+  if (!prueba && !diaAtual()) {
+    return NextResponse.json({ ok: true, mensaje: 'Plan fora da janela de 14 días.', dia: null });
+  }
 
   try {
     // en prueba sin plan arrancado, simulamos el día 1: nadie publica nada

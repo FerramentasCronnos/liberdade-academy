@@ -82,12 +82,26 @@ function porTipo(tipo: TipoPersona) {
   return PERSONAS.filter((p) => p.tipo === tipo);
 }
 
-/** Hora dentro de una ventana de la persona; null si la persona no tiene ventanas. */
-function horaNaJanela(r: () => number, p: Persona) {
-  const janelas = p.horas.filter(([a, b]) => b > a);
-  if (!janelas.length) return null;
-  const [ini, fim] = elegir(r, janelas);
-  return entre(r, ini, fim - 1);
+/** Horas concretas de las ventanas de la persona. */
+function horasDaJanela(p: Persona) {
+  const horas: number[] = [];
+  for (const [a, b] of p.horas) for (let h = a; h < b && h < 24; h++) horas.push(h);
+  return horas;
+}
+
+/**
+ * Elige, dentro de las ventanas de la persona, la hora menos ocupada del día
+ * (y con desempate aleatorio estable): el movimiento se reparte por las 24h
+ * en vez de concentrarse en la noche.
+ */
+function escolherHora(r: () => number, p: Persona, dia: number, ocupacao: Map<string, number>, minHora = 0) {
+  const todas = horasDaJanela(p);
+  const cand = todas.filter((h) => h >= minHora);
+  const lista = cand.length ? cand : todas;
+  if (!lista.length) return 8;
+  const pontuadas = lista.map((h) => ({ h, n: ocupacao.get(`${dia}:${h}`) ?? 0, t: r() }));
+  pontuadas.sort((a, b) => a.n - b.n || a.t - b.t);
+  return pontuadas[0].h;
 }
 
 /** Persona de un tipo willing para el papel; con más días activos pesa más. */
@@ -108,6 +122,7 @@ function instanciar(
   actor: Persona,
   ayudantes: Persona[],
   opcionalPorPaso: (i: number) => boolean,
+  ocupacao: Map<string, number>,
 ): SimEvento[] {
   const arco = arcoPorId(arcoId);
   const r = prng(`${arcoId}#${instancia}`);
@@ -118,16 +133,13 @@ function instanciar(
 
   arco.pasos.forEach((paso, i) => {
     const persona = quem(paso.papel);
-    let hora: number;
-    if (paso.dia === 0) {
-      // mismo día: siempre después del paso anterior
-      const janela = horaNaJanela(r, persona);
-      hora = Math.min(23, Math.max(janela ?? 8, horaAnterior + entre(r, 0, 3)));
-    } else {
-      const janela = horaNaJanela(r, persona);
-      hora = janela ?? entre(r, 8, 22);
-    }
+    const dia = diaInicio + paso.dia;
+    // same-day passes happen after the previous step (conversation order)
+    const minHora = paso.dia === 0 ? Math.max(0, horaAnterior) : 0;
+    let hora = escolherHora(r, persona, dia, ocupacao, minHora);
+    if (paso.dia === 0 && hora < horaAnterior) hora = Math.min(23, horaAnterior + 1);
     horaAnterior = hora;
+    ocupacao.set(`${dia}:${hora}`, (ocupacao.get(`${dia}:${hora}`) ?? 0) + 1);
 
     const id = `${arcoId}#${instancia}#p${i}`;
     if (paso.acao === 'post') postId = id;
@@ -137,7 +149,7 @@ function instanciar(
       arco: arcoId,
       instancia,
       paso: i,
-      dia: diaInicio + paso.dia,
+      dia,
       hora,
       personaId: persona.id,
       acao: paso.acao,
@@ -157,6 +169,7 @@ function instanciar(
 function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } {
   const instanciasGerais: SimEvento[][] = [];
   const dinamicas: TareaDinamica[] = [];
+  const ocupacao = new Map<string, number>();
 
   // Chance de pular un paso: el último más que los otros (conversas que no
   // cierran perfecto). Estable por id del evento.
@@ -184,7 +197,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
       apresentados.add(actor.id);
       const ayudante = sortearPersona(rPres, ['activo', 'empolgado', 'veterano'], new Set([actor.id]));
       if (!ayudante) continue;
-      instanciasGerais.push(instanciar('presentacion', idxPres, di + 1, actor, [ayudante], (_i) => false));
+      instanciasGerais.push(instanciar('presentacion', idxPres, di + 1, actor, [ayudante], (_i) => false, ocupacao));
     }
   });
 
@@ -197,7 +210,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     const a2 = sortearPersona(rCur, ['duvida', 'activo'], new Set([actor.id, a1.id]));
     if (!a2) return;
     const diaInicio = 2 + (i % 6);
-    instanciasGerais.push(instanciar('curioso', i, diaInicio, actor, [a1, a2], (p) => opcional('curioso', i, p, 4)));
+    instanciasGerais.push(instanciar('curioso', i, diaInicio, actor, [a1, a2], (p) => opcional('curioso', i, p, 4), ocupacao));
   });
 
   /* ----- Cépticos (días 2–5; el paso defensor cae en la onda 3) */
@@ -206,7 +219,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     const rCet = prng(`cetico-ayudante#${i}`);
     const a1 = sortearPersona(rCet, ['veterano', 'empolgado'], new Set([actor.id]));
     if (!a1) return;
-    instanciasGerais.push(instanciar('cetico-defensor', i, 3 + i, actor, [a1], (p) => opcional('cetico-defensor', i, p, 4)));
+    instanciasGerais.push(instanciar('cetico-defensor', i, 3 + i, actor, [a1], (p) => opcional('cetico-defensor', i, p, 4), ocupacao));
   });
 
   /* ----- Onda 2: dudas con ayuda (días 3–9), desanimados (4–9), nichos (5–8) */
@@ -216,7 +229,7 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
   actoresDuv.forEach((actor, i) => {
     const a1 = sortearPersona(rDuv, ['veterano', 'activo'], new Set([actor.id]));
     if (!a1) return;
-    instanciasGerais.push(instanciar('duvida-ayuda', i, 3 + (i % 7), actor, [a1], (p) => opcional('duvida-ayuda', i, p, 4)));
+    instanciasGerais.push(instanciar('duvida-ayuda', i, 3 + (i % 7), actor, [a1], (p) => opcional('duvida-ayuda', i, p, 4), ocupacao));
   });
 
   porTipo('travado').forEach((actor, i) => {
@@ -225,14 +238,14 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     if (!a1) return;
     const a2 = sortearPersona(rDes, ['veterano', 'empolgado'], new Set([actor.id, a1.id]));
     if (!a2) return;
-    instanciasGerais.push(instanciar('desanimado', i, 4 + (i % 6), actor, [a1, a2], (p) => opcional('desanimado', i, p, 5)));
+    instanciasGerais.push(instanciar('desanimado', i, 4 + (i % 6), actor, [a1, a2], (p) => opcional('desanimado', i, p, 5), ocupacao));
   });
 
   porTipo('nicho').forEach((actor, i) => {
     const rNic = prng(`nicho-ayudante#${i}`);
     const a1 = sortearPersona(rNic, ['veterano', 'activo', 'empolgado'], new Set([actor.id]));
     if (!a1) return;
-    instanciasGerais.push(instanciar('nicho', i, 5 + (i % 4), actor, [a1], (p) => opcional('nicho', i, p, 3)));
+    instanciasGerais.push(instanciar('nicho', i, 5 + (i % 4), actor, [a1], (p) => opcional('nicho', i, p, 3), ocupacao));
   });
 
   /* ----- Onda 3 (días 10–13): resultados — empolgados que conseguiram,
@@ -249,7 +262,9 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     if (!a1) return;
     const a2 = sortearPersona(rRes, ['empolgado', 'veterano', 'nicho', 'duvida'], new Set([actor.id, a1.id]));
     if (!a2) return;
-    instanciasGerais.push(instanciar('resultado', i, 10 + (i % 4), actor, [a1, a2], (p) => opcional('resultado', i, p, 5)));
+    // primeiras pequenas vitórias já na onda 2 (días 5–7); o grosso fecha na onda 3
+    const diaInicio = i < 3 ? 5 + i : 10 + ((i - 3) % 4);
+    instanciasGerais.push(instanciar('resultado', i, diaInicio, actor, [a1, a2], (p) => opcional('resultado', i, p, 5), ocupacao));
   });
 
   /* ----- Charlas sueltas durante todo el plan (hiperactivos cada 2 días) */
@@ -262,7 +277,16 @@ function construirPlano(): { eventos: SimEvento[]; dinamicas: TareaDinamica[] } 
     const actor = charladores[(dia - 2) % charladores.length];
     const a1 = sortearPersona(rCha, ['empolgado', 'duvida', 'travado', 'veterano', 'nicho'], new Set([actor.id]));
     if (!a1) continue;
-    instanciasGerais.push(instanciar('charla', nCha++, dia, actor, [a1], (_p) => false));
+    instanciasGerais.push(instanciar('charla', nCha++, dia, actor, [a1], (_p) => false, ocupacao));
+  }
+
+  // fechamento da onda 3: mais duas charlas no último dia, para o feed não esfriar
+  for (let k = 0; k < 2; k++) {
+    const actor = sortearPersona(rCha, ['empolgado', 'duvida'], new Set(['p69', 'p70']));
+    if (!actor) continue;
+    const a1 = sortearPersona(rCha, ['veterano', 'activo', 'empolgado'], new Set([actor.id]));
+    if (!a1) continue;
+    instanciasGerais.push(instanciar('charla', nCha++, 14, actor, [a1], (_p) => false, ocupacao));
   }
 
   /* ----- Tareas dinámicas: responder y dar likes a miembros reales.

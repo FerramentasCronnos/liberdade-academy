@@ -83,6 +83,18 @@ async function usuarioDaPersona(p: Persona) {
   });
 }
 
+/** Mantém os perfis já criados com o avatar/bio atuais da configuração (ex.: foto nova). */
+async function sincronizarPerfis() {
+  const usuarios = await prisma.user.findMany({ where: { email: { endsWith: '@sim.liberdade.academy' } }, select: { id: true, email: true, avatar: true, bio: true, name: true } });
+  const porEmail = new Map(PERSONAS.map((p) => [emailDaPersona(p), p]));
+  for (const u of usuarios) {
+    const p = porEmail.get(u.email);
+    if (!p) continue;
+    if (u.avatar === p.avatar && u.bio === p.bio && u.name === p.nombre) continue;
+    await prisma.user.update({ where: { id: u.id }, data: { avatar: p.avatar, bio: p.bio, name: p.nombre } }).catch(() => {});
+  }
+}
+
 /* ----------------------------------------------------------------- prompts */
 
 function promptPersona(p: Persona, tarea: string, contexto: string, fragmento?: string) {
@@ -191,7 +203,10 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
   const dia = opciones.diaForzado ?? diaAtual();
   if (!dia) throw new Error('SIM_MEMBERS_START no configura un día válido (1–14).');
   const hora = new Date().getUTCHours();
-  if (!opciones.prueba) await limparOmitidosOrfaos().catch(() => 0);
+  if (!opciones.prueba) {
+    await limparOmitidosOrfaos().catch(() => 0);
+    await sincronizarPerfis().catch(() => undefined);
+  }
   const ya = await executados();
   const vencidos = eventosVencidos(dia, hora, ya).slice(0, LIMITE_POR_CICLO);
   const resultados: ResultadoEvento[] = [];
@@ -391,6 +406,7 @@ export async function informe() {
  */
 export async function agendarCicloPorVisita() {
   if (!ativado()) return;
+  if (!diaAtual()) return; // fora da janela de 14 dias: nada a fazer
   try {
     const ultima = await prisma.simMemberLog.findFirst({ where: { eventoId: 'ciclo-ultima' } });
     if (ultima && Date.now() - ultima.createdAt.getTime() < 10 * 60_000) return;

@@ -21,7 +21,7 @@ import { SPACE_CATEGORY } from '@/lib/community';
 import { emailDaPersona, esPersonaSimulada, personaPorId, PERSONAS, type Persona } from './personas';
 import { eventosVencidos, plano, personaDoEvento, tarefasDoDia, type SimEvento } from './plano';
 
-const MODELO = process.env.SIM_MEMBERS_MODEL || 'x-ai/grok-4-fast';
+const MODELO = process.env.SIM_MEMBERS_MODEL || 'x-ai/grok-4.7';
 /** Palavras por estilo de persona: ninguém escreve igual. */
 const PALABRAS: Record<Persona['estilo'], number> = { breve: 45, medio: 90, detallado: 160 };
 /** Limite por rodada do cron: o feed cresce aos poucos, nunca em bloco. */
@@ -143,7 +143,7 @@ async function generarEvento(e: SimEvento, contextoPrueba?: string): Promise<str
       contexto = contextoPrueba;
     } else {
       const alvo = await logDoEvento(e.dependeDe);
-      if (!alvo?.postId) throw new Error('Paso anterior sin post (omitiría)');
+      if (!alvo?.postId) throw new Error(alvo?.estado === 'omitido' ? 'Paso anterior omitido' : 'Paso anterior sin post');
       const c = await contextoComentario(alvo.postId);
       if (!c) throw new Error('Post del arco no encontrado');
       contexto = c;
@@ -170,11 +170,28 @@ async function executados() {
   return new Set(rows.map((r) => r.eventoId));
 }
 
+/**
+ * Comentários marcados como omitidos porque o post do arco falhou (ex.: erro
+ * do modelo): o post ainda vai ser gerado, então o comentário volta ao plano.
+ */
+async function limparOmitidosOrfaos() {
+  const logs = await prisma.simMemberLog.findMany({ where: { estado: 'omitido' }, select: { id: true, eventoId: true } });
+  const ids = new Set(logs.map((l) => l.eventoId));
+  const orfaos = logs.filter((l) => {
+    const m = l.eventoId.match(/^(.*)#p(\d+)$/);
+    if (!m || m[2] === '0') return false;
+    return !ids.has(`${m[1]}#p0`);
+  });
+  if (orfaos.length) await prisma.simMemberLog.deleteMany({ where: { id: { in: orfaos.map((o) => o.id) } } });
+  return orfaos.length;
+}
+
 /** Un ciclo del cron: eventos vencidos + tareas dinámicas del día. */
 export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: number } = {}): Promise<ResultadoEvento[]> {
   const dia = opciones.diaForzado ?? diaAtual();
   if (!dia) throw new Error('SIM_MEMBERS_START no configura un día válido (1–14).');
   const hora = new Date().getUTCHours();
+  if (!opciones.prueba) await limparOmitidosOrfaos().catch(() => 0);
   const ya = await executados();
   const vencidos = eventosVencidos(dia, hora, ya).slice(0, LIMITE_POR_CICLO);
   const resultados: ResultadoEvento[] = [];
@@ -222,8 +239,9 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
     } catch (error) {
       r.estado = 'error';
       r.error = error instanceof Error ? error.message : String(error);
-      // error con dependência: marca para no reintentar infinito
-      if (!opciones.prueba && r.error.includes('Paso anterior')) {
+      // a dependência foi omitida de propósito: este comentário também sai do plano;
+      // se só faltou o post (erro no ciclo anterior), fica sem log para tentar de novo
+      if (!opciones.prueba && r.error === 'Paso anterior omitido') {
         await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: e.acao, estado: 'omitido' } }).catch(() => {});
         r.estado = 'omitido';
       }

@@ -19,7 +19,9 @@ export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
+  // no preview o deploy já tem proteção do Vercel: libera testes manuais
+  const preview = process.env.VERCEL_ENV === 'preview';
+  if (!preview && secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ message: 'No autorizado.' }, { status: 401 });
   }
 

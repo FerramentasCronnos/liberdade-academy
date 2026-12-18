@@ -25,7 +25,9 @@ const MODELO = process.env.SIM_MEMBERS_MODEL || 'x-ai/grok-4.7';
 /** Palavras por estilo de persona: ninguém escreve igual. */
 const PALABRAS: Record<Persona['estilo'], number> = { breve: 45, medio: 90, detallado: 160 };
 /** Limite por rodada do cron: o feed cresce aos poucos, nunca em bloco. */
-const LIMITE_POR_CICLO = 6;
+const LIMITE_POR_CICLO = 1;
+/** Intervalo mínimo entre ciclos reais (qualquer gatilho): nada de rajada. */
+const INTERVALO_CICLO_MS = 12 * 60_000;
 
 export function ativado() {
   return process.env.SIM_MEMBERS_ENABLED === '1' && Boolean(process.env.OPENROUTER_API_KEY);
@@ -202,10 +204,20 @@ async function limparOmitidosOrfaos() {
 }
 
 /** Un ciclo del cron: eventos vencidos + tareas dinámicas del día. */
-export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: number } = {}): Promise<ResultadoEvento[]> {
+export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: number; forcar?: boolean } = {}): Promise<ResultadoEvento[]> {
   const dia = opciones.diaForzado ?? diaAtual();
   if (!dia) throw new Error('SIM_MEMBERS_START no configura un día válido (1–14).');
   const hora = new Date().getUTCHours();
+  if (!opciones.prueba && !opciones.forcar) {
+    // freio global: um único evento a cada 12 min, venha o gatilho de onde vier
+    const ultimo = await prisma.simMemberLog.findUnique({ where: { eventoId: 'ciclo-ultima' } });
+    if (ultimo && Date.now() - ultimo.createdAt.getTime() < INTERVALO_CICLO_MS) return [];
+    await prisma.simMemberLog.upsert({
+      where: { eventoId: 'ciclo-ultima' },
+      update: { createdAt: new Date() },
+      create: { eventoId: 'ciclo-ultima', personaId: '-', dia, acao: 'ciclo', estado: 'ok' },
+    }).catch(() => {});
+  }
   if (!opciones.prueba) {
     await prisma.simMemberLog.deleteMany({ where: { estado: 'procesando', createdAt: { lt: new Date(Date.now() - 15 * 60_000) } } }).catch(() => ({ count: 0 }));
     await limparOmitidosOrfaos().catch(() => 0);
@@ -281,7 +293,7 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
     resultados.push(r);
   }
 
-  if (!opciones.prueba) await tareasDinamicas(dia, hora);
+  if (!opciones.prueba && resultados.length === 0) await tareasDinamicas(dia, hora);
   return resultados;
 }
 
@@ -315,58 +327,54 @@ async function tareasDinamicas(dia: number, hora: number) {
   for (const tarea of tarefasDoDia(dia)) {
     if (tarea.tipo === 'respuesta-real') {
       const hechos = await prisma.simMemberLog.count({ where: { eventoId: { startsWith: `din:respuesta-real:${dia}:` }, estado: 'ok' } });
-      const faltan = tarea.cupo - hechos;
-      if (faltan <= 0) continue;
-      const candidatos = await postsRealesSinRespuesta();
-      for (const post of candidatos.slice(0, faltan)) {
-        try {
-          const helper = personaHelper(hora, post.author.name);
-          if (!helper) break;
-          const texto = await grok([
-            {
-              role: 'system',
-              content: promptPersona(
-                helper,
-                'ayudas al compañero con su duda, desde tu experiencia y lo que aprendiste en las clases. Si no sabes la respuesta exacta, aporta lo que te funcionó a ti en algo parecido.',
-                `Publicación de ${post.author.name}:\n${(post.title ? `${post.title}\n` : '') + post.content.slice(0, 800)}`,
-                (await retrieve('general', post.content, 2)).map((h) => `(${h.title})\n${h.content}`).join('\n\n') || undefined,
-              ),
-            },
-            { role: 'user', content: 'Escribe tu comentario.' },
-          ]);
-          if (!texto) continue;
-          const user = await usuarioDaPersona(helper);
-          const revision = await screenForReview(texto);
-          const c = await addComment({ userId: user.id, postId: post.id, content: texto, review: revision.flagged ? { term: revision.term } : undefined });
-          await prisma.simMemberLog.create({ data: { eventoId: `din:respuesta-real:${dia}:${post.id}`, personaId: helper.id, dia, acao: 'comentario', postId: post.id, comentarioId: c.id, estado: 'ok' } });
-        } catch (error) {
-          console.error('[sim-members] respuesta-real', post.id, error);
-        }
+      if (tarea.cupo - hechos <= 0) continue;
+      const post = (await postsRealesSinRespuesta())[0];
+      if (!post) continue;
+      try {
+        const helper = personaHelper(hora, post.author.name);
+        if (!helper) continue;
+        const texto = await grok([
+          {
+            role: 'system',
+            content: promptPersona(
+              helper,
+              'ayudas al compañero con su duda, desde tu experiencia y lo que aprendiste en las clases. Si no sabes la respuesta exacta, aporta lo que te funcionó a ti en algo parecido.',
+              `Publicación de ${post.author.name}:\n${(post.title ? `${post.title}\n` : '') + post.content.slice(0, 800)}`,
+              (await retrieve('general', post.content, 2)).map((h) => `(${h.title})\n${h.content}`).join('\n\n') || undefined,
+            ),
+          },
+          { role: 'user', content: 'Escribe tu comentario.' },
+        ]);
+        if (!texto) continue;
+        const user = await usuarioDaPersona(helper);
+        const revision = await screenForReview(texto);
+        const c = await addComment({ userId: user.id, postId: post.id, content: texto, review: revision.flagged ? { term: revision.term } : undefined });
+        await prisma.simMemberLog.create({ data: { eventoId: `din:respuesta-real:${dia}:${post.id}`, personaId: helper.id, dia, acao: 'comentario', postId: post.id, comentarioId: c.id, estado: 'ok' } });
+        return; // uma ação por ciclo
+      } catch (error) {
+        console.error('[sim-members] respuesta-real', post.id, error);
+        continue;
       }
     }
 
     if (tarea.tipo === 'like-real') {
       const hechos = await prisma.simMemberLog.count({ where: { eventoId: { startsWith: `din:like-real:${dia}:` }, estado: 'ok' } });
-      const faltan = tarea.cupo - hechos;
-      if (faltan <= 0) continue;
+      if (tarea.cupo - hechos <= 0) continue;
       const posts = await prisma.post.findMany({
-        where: {
-          createdAt: { gte: new Date(Date.now() - 48 * 3_600_000) },
-          reviewStatus: null,
-          space: { kind: { in: ['posts', 'intro'] } },
-        },
+        where: { createdAt: { gte: new Date(Date.now() - 48 * 3_600_000) }, reviewStatus: null, space: { kind: { in: ['posts', 'intro'] } } },
         orderBy: { createdAt: 'desc' },
         take: 20,
       });
-      for (const post of posts.slice(0, faltan)) {
+      for (const post of posts.slice(0, 10)) {
         const helper = personaHelper(hora);
         if (!helper) break;
         try {
           const user = await usuarioDaPersona(helper);
           await prisma.postLike.create({ data: { postId: post.id, userId: user.id } });
           await prisma.simMemberLog.create({ data: { eventoId: `din:like-real:${dia}:${post.id}`, personaId: helper.id, dia, acao: 'like', postId: post.id, estado: 'ok' } });
+          return; // uma ação por ciclo
         } catch {
-          // like duplicado: ya le gustaba, no pasa nada
+          // like duplicado: tenta o próximo
         }
       }
     }
@@ -423,20 +431,10 @@ export async function informe() {
 export async function agendarCicloPorVisita() {
   if (!ativado()) return;
   if (!diaAtual()) return; // fora da janela de 14 dias: nada a fazer
-  try {
-    const ultima = await prisma.simMemberLog.findFirst({ where: { eventoId: 'ciclo-ultima' } });
-    if (ultima && Date.now() - ultima.createdAt.getTime() < 10 * 60_000) return;
-    await prisma.simMemberLog.upsert({
-      where: { eventoId: 'ciclo-ultima' },
-      update: { createdAt: new Date() },
-      create: { eventoId: 'ciclo-ultima', personaId: '-', dia: diaAtual() ?? 0, acao: 'ciclo', estado: 'ok' },
-    });
-  } catch {
-    return; // banco indisponível: melhor não travar a página
-  }
+  // o freio de 12 min fica dentro de ejecutarCiclo (vale para todos os gatilhos)
   waitUntil(
     ejecutarCiclo()
-      .then((r) => console.log('[sim-members] ciclo por visita:', r.length, 'eventos'))
+      .then((r) => { if (r.length) console.log('[sim-members] ciclo por visita:', r.length, 'eventos'); })
       .catch((e) => console.error('[sim-members] ciclo por visita', e)),
   );
 }

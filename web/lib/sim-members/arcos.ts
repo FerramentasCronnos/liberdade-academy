@@ -66,7 +66,7 @@ export const ARCOS: Arco[] = [
     actores: ['travado'],
     ayudantes: ['veterano', 'empolgado', 'activo'],
     pasos: [
-      { dia: 0, papel: 'actor', acao: 'post', espacio: 'resultados', categoria: 'motivacion', guia: 'confiesas con honestidad que estás a punto de tirar la toalla: tiempo sin ventas, te sientes fuera de lugar. Frustración contigo, no con el curso (no critiques al programa ni pidas dinero).' },
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'resultados', categoria: 'motivacion', guia: 'confiesas con honestidad que te está costando avanzar: te sientes medio perdido con los pasos del proceso y con ganas de aflojar. NO menciones tiempo sin ventas ni ventas que no llegaron; la frustración es contigo, no con el curso (no critiques al programa ni pidas dinero).' },
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'cuentas que tú también te quedaste trigado al principio, sin minimizar lo que siente. Cercano, humano.' },
       { dia: 1, papel: 'ayudante2', acao: 'comentario', guia: 'mandas el rescate concreto: el trecho exacto de una clase que te desatascó a ti, con el nombre de la clase.', fragmento: true },
       { dia: 2, papel: 'actor', acao: 'comentario', guia: 'vuelves al hilo: fuiste a ver la clase y era más simple de lo que estabas haciendo. Un poco de autocrítica con humor.' },

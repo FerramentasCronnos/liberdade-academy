@@ -55,7 +55,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p01', nombre: 'Carolina Ruiz', tipo: 'veterano',
     bio: 'De Medellín. Dos años vendiendo con TikTok Shop, empecé de cero como todos.',
-    avatar: '/avatars/sim/p01.svg', estilo: 'medio', horas: [[6, 8], [13, 15]], dias: [1, 2, 3, 4, 5],
+    avatar: null, estilo: 'medio', horas: [[6, 8], [13, 15]], dias: [1, 2, 3, 4, 5],
   },
   {
     id: 'p02', nombre: 'Jorge Medina', tipo: 'veterano',
@@ -65,7 +65,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p03', nombre: 'Marcela Osorio', tipo: 'veterano',
     bio: 'Argentina en España. Vengo del mundo del retail, ahora todo online.',
-    avatar: '/avatars/sim/p03.svg', estilo: 'medio', horas: [[9, 11], [18, 20]], dias: [2, 3, 4, 6],
+    avatar: null, estilo: 'medio', horas: [[9, 11], [18, 20]], dias: [2, 3, 4, 6],
   },
   {
     id: 'p04', nombre: "Andrés 'Nacho' Iglesias", tipo: 'veterano',
@@ -75,7 +75,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p05', nombre: 'Rosa Elena Vargas', tipo: 'veterano',
     bio: 'Mexicana, 51 años. Aprendí a vender por internet a los 48. Si yo pude…',
-    avatar: '/avatars/sim/p05.svg', estilo: 'detallado', horas: [[7, 9], [14, 16]], dias: [1, 2, 3, 4, 5, 6],
+    avatar: null, estilo: 'detallado', horas: [[7, 9], [14, 16]], dias: [1, 2, 3, 4, 5, 6],
   },
   {
     id: 'p06', nombre: 'Rodrigo Salas', tipo: 'veterano',
@@ -85,7 +85,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p07', nombre: 'Lucía Herrera', tipo: 'veterano',
     bio: 'De Lima. Manejo 3 cuentas de TikTok y una de Instagram. Sin secretos, preguntad.',
-    avatar: '/avatars/sim/p07.svg', estilo: 'medio', horas: [[5, 7], [10, 12], [17, 19]], dias: [1, 3, 5],
+    avatar: null, estilo: 'medio', horas: [[5, 7], [10, 12], [17, 19]], dias: [1, 3, 5],
   },
   {
     id: 'p08', nombre: "Miguel Torres 'Miky'", tipo: 'veterano',
@@ -97,7 +97,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p09', nombre: 'Valentina Cruz', tipo: 'empolgado',
     bio: 'Semana 2 del curso. Tomando notas de TODO. Mi meta: primera venta este mes.',
-    avatar: '/avatars/sim/p09.svg', estilo: 'medio', horas: [[7, 9], [16, 18], [21, 23]], dias: [0, 1, 2, 3, 4, 5],
+    avatar: null, estilo: 'medio', horas: [[7, 9], [16, 18], [21, 23]], dias: [0, 1, 2, 3, 4, 5],
   },
   {
     id: 'p10', nombre: 'Kevin Bello', tipo: 'empolgado',
@@ -112,7 +112,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p12', nombre: 'Daniel Ortega', tipo: 'empolgado',
     bio: 'De Asunción. Terminé el módulo 1 en dos días, no podía soltarlo.',
-    avatar: '/avatars/sim/p12.svg', estilo: 'breve', horas: [[5, 8], [22, 24], [0, 2]], dias: [0, 1, 2, 3, 4],
+    avatar: null, estilo: 'breve', horas: [[5, 8], [22, 24], [0, 2]], dias: [0, 1, 2, 3, 4],
   },
   {
     id: 'p13', nombre: "Paula 'Pau' Reyes", tipo: 'empolgado',
@@ -127,7 +127,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p15', nombre: 'Camila Fuentes', tipo: 'empolgado',
     bio: 'De Cali. Mi esposo y yo empezamos juntos, yo llevo las redes.',
-    avatar: '/avatars/sim/p15.svg', estilo: 'detallado', horas: [[10, 12], [14, 16]], dias: [0, 1, 3, 5],
+    avatar: null, estilo: 'detallado', horas: [[10, 12], [14, 16]], dias: [0, 1, 3, 5],
   },
   {
     id: 'p16', nombre: 'Iván Rendón', tipo: 'empolgado',
@@ -137,7 +137,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p17', nombre: 'Lola Méndez', tipo: 'empolgado',
     bio: 'Española, de Valencia. Me faltaba un método, no ganas. Ahora lo tengo.',
-    avatar: '/avatars/sim/p17.svg', estilo: 'medio', horas: [[8, 10], [18, 20]], dias: [2, 3, 6],
+    avatar: null, estilo: 'medio', horas: [[8, 10], [18, 20]], dias: [2, 3, 6],
   },
   {
     id: 'p18', nombre: 'Bryan Castro', tipo: 'empolgado',
@@ -157,7 +157,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p21', nombre: 'Karen Nieto', tipo: 'empolgado',
     bio: 'Estudiante de comunicación. Aprendiendo a vender antes de graduarme.',
-    avatar: '/avatars/sim/p21.svg', estilo: 'breve', horas: [[15, 19], [21, 24], [0, 1]], dias: [0, 1, 2, 3, 4, 5],
+    avatar: null, estilo: 'breve', horas: [[15, 19], [21, 24], [0, 1]], dias: [0, 1, 2, 3, 4, 5],
   },
   {
     id: 'p22', nombre: 'Marcos Peña', tipo: 'empolgado',
@@ -167,7 +167,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p23', nombre: "Daniela 'Dani' Vélez", tipo: 'empolgado',
     bio: 'De Monterrey. Ahorré para entrar al curso, lo tomo en serio.',
-    avatar: '/avatars/sim/p23.svg', estilo: 'detallado', horas: [[7, 9], [19, 22]], dias: [1, 2, 3, 4, 5],
+    avatar: null, estilo: 'detallado', horas: [[7, 9], [19, 22]], dias: [1, 2, 3, 4, 5],
   },
   {
     id: 'p24', nombre: 'Hugo Lara', tipo: 'empolgado',
@@ -187,7 +187,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p27', nombre: 'Ainhoa Gil', tipo: 'empolgado',
     bio: 'Vasca. Me lo recomendó una amiga y le debo una cena.',
-    avatar: '/avatars/sim/p27.svg', estilo: 'medio', horas: [[10, 12], [19, 21]], dias: [2, 4, 5],
+    avatar: null, estilo: 'medio', horas: [[10, 12], [19, 21]], dias: [2, 4, 5],
   },
   {
     id: 'p28', nombre: 'Cristian Robles', tipo: 'empolgado',
@@ -199,7 +199,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p29', nombre: 'Natalia Pardo', tipo: 'duvida',
     bio: 'Empecé el mes pasado. Tengo mil preguntas y me da pena preguntar… ya no.',
-    avatar: '/avatars/sim/p29.svg', estilo: 'medio', horas: [[7, 9], [12, 14]], dias: [1, 2, 3, 4, 5],
+    avatar: null, estilo: 'medio', horas: [[7, 9], [12, 14]], dias: [1, 2, 3, 4, 5],
   },
   {
     id: 'p30', nombre: 'Óscar Lemus', tipo: 'duvida',
@@ -219,7 +219,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p33', nombre: 'Irene Blanco', tipo: 'duvida',
     bio: 'Madrid. Antes profesora. Lo de las métricas me supera, poco a poco.',
-    avatar: '/avatars/sim/p33.svg', estilo: 'detallado', horas: [[10, 12], [18, 20]], dias: [1, 2, 4, 5],
+    avatar: null, estilo: 'detallado', horas: [[10, 12], [18, 20]], dias: [1, 2, 4, 5],
   },
   {
     id: 'p34', nombre: 'Frank Moreira', tipo: 'duvida',
@@ -239,7 +239,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p37', nombre: 'Cecilia Roldán', tipo: 'duvida',
     bio: 'Ceci. De Tucumán. Trancada en la clase de creativos, va a salir.',
-    avatar: '/avatars/sim/p37.svg', estilo: 'medio', horas: [[9, 11], [13, 15]], dias: [2, 3, 4, 6],
+    avatar: null, estilo: 'medio', horas: [[9, 11], [13, 15]], dias: [2, 3, 4, 6],
   },
   {
     id: 'p38', nombre: 'Tomás Arias', tipo: 'duvida',
@@ -259,7 +259,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p41', nombre: 'Vanessa Ortiz', tipo: 'duvida',
     bio: 'Vane. Chilena. Dudas de todo un poco, primera vez vendiendo online.',
-    avatar: '/avatars/sim/p41.svg', estilo: 'breve', horas: [[4, 6], [7, 9], [20, 22]], dias: [1, 2, 3, 4],
+    avatar: null, estilo: 'breve', horas: [[4, 6], [7, 9], [20, 22]], dias: [1, 2, 3, 4],
   },
   {
     id: 'p42', nombre: 'Julián Zambrano', tipo: 'duvida',
@@ -279,7 +279,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p45', nombre: 'Mirta Ledesma', tipo: 'duvida',
     bio: 'Argentina, 58 años. La tecnología se me resiste, pero sigo.',
-    avatar: '/avatars/sim/p45.svg', estilo: 'medio', horas: [[10, 12], [18, 19]], dias: [2, 3, 5, 6],
+    avatar: null, estilo: 'medio', horas: [[10, 12], [18, 19]], dias: [2, 3, 5, 6],
   },
 
   /* -------------------------------------------------- travados/desanimados (8) */
@@ -291,7 +291,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p47', nombre: 'Luis Mario Betancur', tipo: 'travado',
     bio: 'Empecé con todo y a las semanas me frené. Retomando de a poco.',
-    avatar: '/avatars/sim/p47.svg', estilo: 'detallado', horas: [[8, 10], [19, 21]], dias: [2, 4, 6],
+    avatar: null, estilo: 'detallado', horas: [[8, 10], [19, 21]], dias: [2, 4, 6],
   },
   {
     id: 'p48', nombre: 'Noelia Arce', tipo: 'travado',
@@ -306,7 +306,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p50', nombre: 'Karla Estrada', tipo: 'travado',
     bio: 'Sin tiempo entre el trabajo y la casa, avanzo lento y me frustro.',
-    avatar: '/avatars/sim/p50.svg', estilo: 'medio', horas: [[22, 24], [0, 2]], dias: [1, 2, 3, 4],
+    avatar: null, estilo: 'medio', horas: [[22, 24], [0, 2]], dias: [1, 2, 3, 4],
   },
   {
     id: 'p51', nombre: 'Ramiro Quintana', tipo: 'travado',
@@ -328,7 +328,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p54', nombre: 'Elena Solar', tipo: 'curioso',
     bio: 'Mirando el curso de reojo desde hace meses. Casi me decido.',
-    avatar: '/avatars/sim/p54.svg', estilo: 'medio', horas: [[10, 12], [15, 17]], dias: [1, 3, 5],
+    avatar: null, estilo: 'medio', horas: [[10, 12], [15, 17]], dias: [1, 3, 5],
   },
   {
     id: 'p55', nombre: 'Diego Barreto', tipo: 'curioso',
@@ -360,7 +360,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p60', nombre: 'Yamileth Ronderos', tipo: 'nicho', nicho: 'atención al cliente',
     bio: 'Trabajo atendiendo clientes en un negocio de telefonía. Quiero montar lo mío.',
-    avatar: '/avatars/sim/p60.svg', estilo: 'medio', horas: [[4, 6], [8, 10], [20, 22]], dias: [1, 2, 4, 5],
+    avatar: null, estilo: 'medio', horas: [[4, 6], [8, 10], [20, 22]], dias: [1, 2, 4, 5],
   },
   {
     id: 'p61', nombre: 'Wilmer Parra', tipo: 'nicho', nicho: 'delivery',
@@ -375,7 +375,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p63', nombre: 'Silvia Bonilla', tipo: 'nicho', nicho: 'clínica dental',
     bio: 'Higienista dental. La clínica donde trabajo quiere más pacientes.',
-    avatar: '/avatars/sim/p63.svg', estilo: 'medio', horas: [[7, 9], [19, 21]], dias: [1, 2, 3, 5],
+    avatar: null, estilo: 'medio', horas: [[7, 9], [19, 21]], dias: [1, 2, 3, 5],
   },
   {
     id: 'p64', nombre: 'Rubén Alcázar', tipo: 'nicho', nicho: 'infoproducto',
@@ -392,7 +392,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p66', nombre: 'Aída Montiel', tipo: 'cetico',
     bio: 'Me costó creer. Los números de la gente del grupo me abrieron la cabeza.',
-    avatar: '/avatars/sim/p66.svg', estilo: 'medio', horas: [[9, 11], [20, 22]], dias: [2, 4, 6],
+    avatar: null, estilo: 'medio', horas: [[9, 11], [20, 22]], dias: [2, 4, 6],
   },
   {
     id: 'p67', nombre: 'Ernesto Pineda', tipo: 'cetico',
@@ -409,7 +409,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 'p69', nombre: "Tamara 'Tali' Ochoa", tipo: 'activo',
     bio: 'Aquí todos los días. Si tienen duda, pregúntenme que si no sé, busco.',
-    avatar: '/avatars/sim/p69.svg', estilo: 'breve', horas: [[6, 9], [0, 2], [13, 15], [20, 24]], dias: [0, 1, 2, 3, 4, 5, 6],
+    avatar: null, estilo: 'breve', horas: [[6, 9], [0, 2], [13, 15], [20, 24]], dias: [0, 1, 2, 3, 4, 5, 6],
   },
   {
     id: 'p70', nombre: "Juan David 'Juanda' Restrepo", tipo: 'activo',

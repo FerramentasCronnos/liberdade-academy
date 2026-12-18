@@ -204,6 +204,7 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
   if (!dia) throw new Error('SIM_MEMBERS_START no configura un día válido (1–14).');
   const hora = new Date().getUTCHours();
   if (!opciones.prueba) {
+    await prisma.simMemberLog.deleteMany({ where: { estado: 'procesando', createdAt: { lt: new Date(Date.now() - 15 * 60_000) } } }).catch(() => ({ count: 0 }));
     await limparOmitidosOrfaos().catch(() => 0);
     await sincronizarPerfis().catch(() => undefined);
   }
@@ -214,10 +215,19 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
   const postsPrueba = new Map<string, { personaId: string; texto: string }>();
 
   for (const e of vencidos) {
-    // paso opcional: se omite y queda registrado para no reintentar
-    if (e.opcional && !opciones.prueba) {
-      await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: e.acao, estado: 'omitido' } }).catch(() => {});
-      continue;
+    if (!opciones.prueba) {
+      // reserva o evento antes de gerar/publicar: dois gatilhos ao mesmo tempo
+      // nunca postam o mesmo evento duas vezes (unique em eventoId)
+      try {
+        await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: e.acao, estado: 'procesando' } });
+      } catch (err) {
+        if ((err as { code?: string })?.code === 'P2002') continue; // outro ciclo pegou
+        throw err;
+      }
+      if (e.opcional) {
+        await prisma.simMemberLog.update({ where: { eventoId: e.id }, data: { estado: 'omitido' } }).catch(() => {});
+        continue;
+      }
     }
     const r: ResultadoEvento = { eventoId: e.id, personaId: e.personaId, acao: e.acao, estado: 'publicado' };
     try {
@@ -241,24 +251,27 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
             review: revision.flagged ? { term: revision.term } : undefined,
           });
           r.postId = post.id;
-          await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: 'post', postId: post.id, estado: revision.flagged ? 'en-revision' : 'ok' } });
+          await prisma.simMemberLog.update({ where: { eventoId: e.id }, data: { postId: post.id, estado: revision.flagged ? 'en-revision' : 'ok' } });
         } else {
           const alvo = e.dependeDe ? await logDoEvento(e.dependeDe) : null;
           if (!alvo?.postId) throw new Error('Paso anterior sin post');
           const comment = await addComment({ userId: user.id, postId: alvo.postId, content: texto, review: revision.flagged ? { term: revision.term } : undefined });
           r.comentarioId = comment.id;
           r.postId = alvo.postId;
-          await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: 'comentario', postId: alvo.postId, comentarioId: comment.id, estado: 'ok' } });
+          await prisma.simMemberLog.update({ where: { eventoId: e.id }, data: { postId: alvo.postId, comentarioId: comment.id, estado: 'ok' } });
         }
       }
     } catch (error) {
       r.estado = 'error';
       r.error = error instanceof Error ? error.message : String(error);
-      // a dependência foi omitida de propósito: este comentário também sai do plano;
-      // se só faltou o post (erro no ciclo anterior), fica sem log para tentar de novo
-      if (!opciones.prueba && (r.error === 'Paso anterior omitido' || r.error.includes('Solo el equipo responde'))) {
-        await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: e.acao, estado: 'omitido' } }).catch(() => {});
-        r.estado = 'omitido';
+      if (!opciones.prueba) {
+        if (r.error === 'Paso anterior omitido' || r.error.includes('Solo el equipo responde')) {
+          await prisma.simMemberLog.update({ where: { eventoId: e.id }, data: { estado: 'omitido' } }).catch(() => {});
+          r.estado = 'omitido';
+        } else {
+          // falhou de verdade (rede, modelo...): solta a reserva para tentar de novo
+          await prisma.simMemberLog.delete({ where: { eventoId: e.id } }).catch(() => {});
+        }
       }
       console.error('[sim-members]', e.id, r.error);
     }

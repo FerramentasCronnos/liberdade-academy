@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!autorizado(request)) return NextResponse.json({ message: 'No autorizado.' }, { status: 401 });
-  const body = (await request.json().catch(() => ({}))) as { postIds?: string[]; commentIds?: string[]; removerLogs?: boolean };
+  const body = (await request.json().catch(() => ({}))) as { postIds?: string[]; commentIds?: string[]; eventoIds?: string[]; removerLogs?: boolean };
   const postIds = body.postIds ?? [];
   const commentIds = body.commentIds ?? [];
   const sim = { author: { email: SIM } };
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   let logs = 0;
   if (body.removerLogs) {
     const r = await prisma.simMemberLog.deleteMany({
-      where: { OR: [{ postId: { in: postIds } }, { comentarioId: { in: commentIds } }] },
+      where: { OR: [{ postId: { in: postIds } }, { comentarioId: { in: commentIds } }, { eventoId: { in: body.eventoIds ?? [] } }] },
     });
     logs = r.count;
   }

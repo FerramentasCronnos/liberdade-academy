@@ -162,7 +162,10 @@ async function generarEvento(e: SimEvento, contextoPrueba?: string): Promise<str
     }
   }
   if (e.fragmento) {
-    const hits = await retrieve('general', e.guia, 2);
+    // gira o tema entre as aulas reais: sem isso, todos os eventos pedem a mesma classe
+    const TEMAS = ['dominio y Bluehost', 'pagina de producto', 'oferta y precio', 'trafico y anuncios', 'videos y ganchos', 'catalogo y comisiones'];
+    const tema = TEMAS[(e.instancia + e.paso) % TEMAS.length];
+    const hits = await retrieve('general', tema, 2);
     fragmento = hits.map((h) => `(${h.title})\n${h.content}`).join('\n\n') || undefined;
   }
   const texto = await grok([

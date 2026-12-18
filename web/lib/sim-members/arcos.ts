@@ -91,7 +91,7 @@ export const ARCOS: Arco[] = [
     actores: ['empolgado', 'veterano', 'duvida', 'travado'],
     ayudantes: ['empolgado', 'activo', 'veterano', 'duvida', 'nicho'],
     pasos: [
-      { dia: 0, papel: 'actor', acao: 'post', espacio: 'resultados', categoria: 'resultado', guia: 'celebras tu primera venta o comisión (o la primera en semanas). Cifras modestas y creíbles, sin montos grandes. Di qué aplicaste del curso para lograrlo.' },
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'resultados', categoria: 'resultado', guia: 'celebras tu primera venta o comisión. NO digas cuánto tiempo llevabas sin vender; cifras modestas y creíbles (entre US$ 3 y US$ 25, varía), sin montos grandes. Di qué aplicaste del curso para lograrlo.' },
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'felicitas con ganas, corto y humano.' },
       { dia: 0, papel: 'ayudante2', acao: 'comentario', guia: 'otra felicitación, con un toque distinto (emoji, frase de ánimo, "se viene la segunda").' },
       { dia: 1, papel: 'ayudante1', acao: 'comentario', guia: 'ahora sí preguntas cómo lo logró: qué producto, qué gancho, cuántos videos antes de la venta.' },

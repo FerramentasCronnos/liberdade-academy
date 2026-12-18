@@ -256,7 +256,7 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: n
       r.error = error instanceof Error ? error.message : String(error);
       // a dependência foi omitida de propósito: este comentário também sai do plano;
       // se só faltou o post (erro no ciclo anterior), fica sem log para tentar de novo
-      if (!opciones.prueba && r.error === 'Paso anterior omitido') {
+      if (!opciones.prueba && (r.error === 'Paso anterior omitido' || r.error.includes('Solo el equipo responde'))) {
         await prisma.simMemberLog.create({ data: { eventoId: e.id, personaId: e.personaId, dia: e.dia, acao: e.acao, estado: 'omitido' } }).catch(() => {});
         r.estado = 'omitido';
       }

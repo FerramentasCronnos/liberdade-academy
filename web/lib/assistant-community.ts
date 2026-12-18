@@ -3,6 +3,7 @@ import { waitUntil } from '@vercel/functions';
 import { prisma } from '@/lib/db';
 import { ASSISTANTS, isAssistant, PLATFORM_FACTS, retrieve, whatsappLink, type AssistantId } from '@/lib/assistant';
 import { addComment } from '@/lib/community-data';
+import { esPersonaSimulada } from './sim-members/personas';
 
 /**
  * A IA de suporte dentro da comunidade.
@@ -125,6 +126,7 @@ async function loadThread(postId: string): Promise<Thread | null> {
   const assistant = SPACE_ASSISTANT[post.space.slug];
   if (!assistant || !isAssistant(assistant)) return null;
   if (isBotEmail(post.author.email)) return null; // a IA não responde a si mesma
+  if (esPersonaSimulada(post.author.email)) return null; // membros simulados se ajudam entre si
 
   return {
     postId: post.id,

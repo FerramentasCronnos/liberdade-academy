@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/sync-creators",
       "schedule": "0 10 1,15 * *"
+    },
+    {
+      "path": "/api/cron/sim-members",
+      "schedule": "*/30 * * * *"
     }
   ]
 }

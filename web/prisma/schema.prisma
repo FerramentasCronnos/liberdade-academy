@@ -686,6 +686,23 @@ model KnowledgeChunk {
   @@index([assistant])
 }
 
+/// Passo de arco conversacional já executado por um membro simulado da
+/// comunidade (prova social). Guarda o post/comentário resultante para os
+/// passos seguintes do arco saberem onde continuar a conversa.
+model SimMemberLog {
+  id           String   @id @default(cuid())
+  eventoId     String   @unique
+  personaId    String
+  dia          Int
+  acao         String
+  postId       String?
+  comentarioId String?
+  estado       String   @default("ok")
+  createdAt    DateTime @default(now())
+
+  @@index([dia, createdAt])
+}
+
 /// Conversa de um membro com um assistente de IA.
 model SupportChat {
   id        String           @id @default(cuid())

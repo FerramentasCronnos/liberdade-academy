@@ -54,7 +54,7 @@ export const ARCOS: Arco[] = [
     actores: ['duvida', 'empolgado'],
     ayudantes: ['veterano', 'activo'],
     pasos: [
-      { dia: 0, papel: 'actor', acao: 'post', espacio: 'soporte-general', categoria: 'duvida', guia: 'cuentas que estás atascado en una clase concreta del curso (menciona la clase por su nombre real). Explicas qué intentaste y dónde se te rompió. Pregunta directa y honesta.', fragmento: true },
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'trafico', categoria: 'duvida', guia: 'cuentas que estás atascado en una clase concreta del curso (menciona la clase por su nombre real). Explicas qué intentaste y dónde se te rompió. Pregunta directa y honesta.', fragmento: true },
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'explicas en dos o tres mensajes cortos cómo hacerlo, sin tono de profesor. Cita el paso exacto de la clase que resuelve la duda.', fragmento: true },
       { dia: 1, papel: 'actor', acao: 'comentario', guia: 'agradeces corto, tipo "listo, me funcionó" o "ahora sí salió". Sin exagerar.' },
       { dia: 2, papel: 'actor', acao: 'comentario', guia: 'desdobramento: compartes la pequeña victoria que te trajo el ajuste (subiste tu primera campaña, salió el enlace, publicaste el video). Puede ser una sola línea.' },
@@ -79,7 +79,7 @@ export const ARCOS: Arco[] = [
     actores: ['curioso'],
     ayudantes: ['veterano', 'empolgado', 'duvida', 'activo'],
     pasos: [
-      { dia: 0, papel: 'actor', acao: 'post', espacio: 'soporte-general', categoria: 'duvida', guia: 'preguntas si de verdad vale la pena: comparas con otros cursos que prometen lo mismo, dudas del soporte. Curiosidad genuina, no ataque.' },
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'trafico', categoria: 'duvida', guia: 'preguntas si de verdad vale la pena: comparas con otros cursos que prometen lo mismo, dudas del soporte. Curiosidad genuina, no ataque.' },
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'cuentas tu experiencia real con el soporte: respondieron rápido, en tu caso concreto.' },
       { dia: 1, papel: 'ayudante2', acao: 'comentario', guia: 'otra perspectiva: por qué tú también dudaste antes de entrar y qué te decidió.' },
       { dia: 1, papel: 'actor', acao: 'comentario', guia: 'agradeces las respuestas y anuncias que empiezas hoy mismo, con la emoción nerviosa del primer día.' },
@@ -104,7 +104,7 @@ export const ARCOS: Arco[] = [
     actores: ['cetico'],
     ayudantes: ['veterano', 'empolgado', 'activo'],
     pasos: [
-      { dia: 0, papel: 'actor', acao: 'post', espacio: 'soporte-general', categoria: 'duvida', guia: 'dudas en voz alta: ya te quemaron antes con otros cursos, quieres saber qué tiene este de distinto. Escepticismo honesto, sin insultar a nadie.' },
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'trafico', categoria: 'duvida', guia: 'dudas en voz alta: ya te quemaron antes con otros cursos, quieres saber qué tiene este de distinto. Escepticismo honesto, sin insultar a nadie.' },
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'respondes sin vender humo: por qué este método funcionó contigo siendo tan desconfiado como él.' },
       { dia: 2, papel: 'actor', acao: 'comentario', guia: 'reconoces con reticencia que estás viendo resultados pequeños, contra tu pronóstico.' },
       { dia: 5, papel: 'actor', acao: 'post', espacio: 'trafico', categoria: 'dica', guia: 'te has vuelto defensor: recomiendas lo que te convenció, con el tono de quien dudó mucho (que pesa más). Puedes admitir que al principio no creías.' },
@@ -116,7 +116,7 @@ export const ARCOS: Arco[] = [
     actores: ['nicho'],
     ayudantes: ['veterano', 'activo', 'empolgado'],
     pasos: [
-      { dia: 0, papel: 'actor', acao: 'post', espacio: 'soporte-general', categoria: 'duvida', guia: 'planteas tu caso concreto de tu nicho y preguntas cómo aplicar lo de las clases a tu realidad. Detalles de tu día a día en ese trabajo.', fragmento: true },
+      { dia: 0, papel: 'actor', acao: 'post', espacio: 'trafico', categoria: 'duvida', guia: 'planteas tu caso concreto de tu nicho y preguntas cómo aplicar lo de las clases a tu realidad. Detalles de tu día a día en ese trabajo.', fragmento: true },
       { dia: 0, papel: 'ayudante1', acao: 'comentario', guia: 'ayudas con un ajuste práctico para su nicho, basado en lo que enseña una clase real (cítala).', fragmento: true },
       { dia: 1, papel: 'actor', acao: 'comentario', guia: 'agradeces y cuentas qué vas a probar primero.' },
     ],

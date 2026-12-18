@@ -18,7 +18,7 @@ import { retrieve } from '@/lib/assistant';
 import { addComment, createSpacePost } from '@/lib/community-data';
 import { screenForReview } from '@/lib/moderation';
 import { SPACE_CATEGORY } from '@/lib/community';
-import { emailDaPersona, esPersonaSimulada, PERSONAS, type Persona } from './personas';
+import { emailDaPersona, esPersonaSimulada, personaPorId, PERSONAS, type Persona } from './personas';
 import { eventosVencidos, plano, personaDoEvento, tarefasDoDia, type SimEvento } from './plano';
 
 const MODELO = process.env.SIM_MEMBERS_MODEL || 'x-ai/grok-4-fast';
@@ -131,18 +131,23 @@ export interface ResultadoEvento {
 }
 
 /** Genera el mensaje de un evento. Sin efectos: la publicacion la decide quien llama. */
-async function generarEvento(e: SimEvento): Promise<string> {
+async function generarEvento(e: SimEvento, contextoPrueba?: string): Promise<string> {
   const p = personaDoEvento(e);
   if (!p) throw new Error(`Persona ${e.personaId} no encontrada`);
 
   let contexto = '';
   let fragmento: string | undefined;
   if (e.acao === 'comentario' && e.dependeDe) {
-    const alvo = await logDoEvento(e.dependeDe);
-    if (!alvo?.postId) throw new Error('Paso anterior sin post (omitiría)');
-    const c = await contextoComentario(alvo.postId);
-    if (!c) throw new Error('Post del arco no encontrado');
-    contexto = c;
+    if (contextoPrueba) {
+      // modo prueba: o post alvo foi gerado nesta mesma rodada e não existe no banco
+      contexto = contextoPrueba;
+    } else {
+      const alvo = await logDoEvento(e.dependeDe);
+      if (!alvo?.postId) throw new Error('Paso anterior sin post (omitiría)');
+      const c = await contextoComentario(alvo.postId);
+      if (!c) throw new Error('Post del arco no encontrado');
+      contexto = c;
+    }
   }
   if (e.fragmento) {
     const hits = await retrieve('general', e.guia, 2);
@@ -166,13 +171,15 @@ async function executados() {
 }
 
 /** Un ciclo del cron: eventos vencidos + tareas dinámicas del día. */
-export async function ejecutarCiclo(opciones: { prueba?: boolean } = {}): Promise<ResultadoEvento[]> {
-  const dia = diaAtual();
+export async function ejecutarCiclo(opciones: { prueba?: boolean; diaForzado?: number } = {}): Promise<ResultadoEvento[]> {
+  const dia = opciones.diaForzado ?? diaAtual();
   if (!dia) throw new Error('SIM_MEMBERS_START no configura un día válido (1–14).');
   const hora = new Date().getUTCHours();
   const ya = await executados();
   const vencidos = eventosVencidos(dia, hora, ya).slice(0, LIMITE_POR_CICLO);
   const resultados: ResultadoEvento[] = [];
+  // modo prueba: textos dos posts gerados nesta rodada, para os comentários
+  const postsPrueba = new Map<string, { personaId: string; texto: string }>();
 
   for (const e of vencidos) {
     // paso opcional: se omite y queda registrado para no reintentar
@@ -182,8 +189,13 @@ export async function ejecutarCiclo(opciones: { prueba?: boolean } = {}): Promis
     }
     const r: ResultadoEvento = { eventoId: e.id, personaId: e.personaId, acao: e.acao, estado: 'publicado' };
     try {
-      const texto = await generarEvento(e);
+      const alvoPrueba = e.dependeDe ? postsPrueba.get(e.dependeDe) : undefined;
+      const contextoPrueba = alvoPrueba
+        ? `Conversa a la que entras (publicación de ${personaPorId(alvoPrueba.personaId)?.nombre ?? 'un miembro'}):\n${alvoPrueba.texto}\n(Sodavía sin comentarios: el tuyo es el primero.)`
+        : undefined;
+      const texto = await generarEvento(e, contextoPrueba);
       r.texto = texto;
+      if (e.acao === 'post') postsPrueba.set(e.id, { personaId: e.personaId, texto });
       if (!opciones.prueba) {
         const p = personaDoEvento(e)!;
         const user = await usuarioDaPersona(p);

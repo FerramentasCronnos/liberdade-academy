@@ -39,7 +39,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const resultados = await ejecutarCiclo({ prueba });
+    // en prueba sin plan arrancado, simulamos el día 1: nadie publica nada
+    const resultados = await ejecutarCiclo({ prueba, diaForzado: prueba ? (diaAtual() ?? 1) : undefined });
     return NextResponse.json({ ok: true, prueba, dia: diaAtual(), resultados });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);

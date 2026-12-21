@@ -17,9 +17,9 @@ interface RankingUser {
 }
 
 const PODIUM_STYLE = [
-  { ring: 'ring-[var(--color-gold-400)]', label: 'bg-[var(--color-gold-400)] text-[var(--color-ink-900)]', size: 'h-24 w-24' },
-  { ring: 'ring-slate-300', label: 'bg-slate-300 text-slate-800', size: 'h-20 w-20' },
-  { ring: 'ring-amber-600', label: 'bg-amber-600 text-white', size: 'h-20 w-20' },
+  { ring: 'ring-[var(--color-gold-400)]', label: 'bg-[var(--color-gold-400)] text-[var(--color-ink-900)]', size: 'h-20 w-20 sm:h-24 sm:w-24' },
+  { ring: 'ring-slate-300', label: 'bg-slate-300 text-slate-800', size: 'h-16 w-16 sm:h-20 sm:w-20' },
+  { ring: 'ring-amber-600', label: 'bg-amber-600 text-white', size: 'h-16 w-16 sm:h-20 sm:w-20' },
 ];
 
 function salesLabel(n: number) {
@@ -29,7 +29,7 @@ function salesLabel(n: number) {
 /** Selo de quem já vendeu: é o destaque do Ranking. */
 function SalesBadge({ count }: { count: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-gold-400)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-ink-900)]">
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-gold-400)] px-1.5 py-0.5 sm:px-2 text-[11px] font-bold text-[var(--color-ink-900)]">
       <span aria-hidden>🏆</span> {salesLabel(count)}
     </span>
   );
@@ -59,7 +59,7 @@ export default async function RankingPage() {
 
       <div className="mx-auto max-w-[820px] px-5 pb-12 pt-2 sm:px-8">
         {podium.length > 0 && (
-          <div className="flex items-end justify-center gap-4 rounded-[24px] bg-[image:var(--sidebar-bg)] px-4 py-8 text-white shadow-[var(--shadow-lift)] sm:gap-8">
+          <div className="flex items-end justify-center gap-2 rounded-[24px] bg-[image:var(--sidebar-bg)] px-2 py-8 text-white sm:px-4 shadow-[var(--shadow-lift)] sm:gap-8">
             {/* 2º à esquerda, 1º ao centro, 3º à direita */}
             {[podium[1], podium[0], podium[2]].filter(Boolean).map((user) => {
               const place = podium.indexOf(user);
@@ -69,7 +69,7 @@ export default async function RankingPage() {
               return (
                 <div
                   key={user.id}
-                  className={`flex flex-col items-center ${isFirst ? 'order-none -translate-y-3' : ''}`}
+                  className={`flex min-w-0 flex-1 flex-col items-center sm:flex-none ${isFirst ? 'order-none -translate-y-3' : ''}`}
                 >
                   <span
                     className={`grid ${style.size} place-items-center rounded-full text-[20px] font-bold text-white ring-4 ${style.ring}`}
@@ -82,7 +82,7 @@ export default async function RankingPage() {
                   >
                     {user.rank}º
                   </span>
-                  <p className="mt-2 max-w-[110px] truncate text-center text-[13.5px] font-semibold">
+                  <p className="mt-2 w-full max-w-[110px] truncate text-center text-[13.5px] font-semibold">
                     {user.name}
                   </p>
                   <p className="text-[12px] text-white/70">{formatPoints(user.score)} pts</p>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IconGrid, IconMessage, IconTrophy, IconUser } from './icons';
+import { IconGift, IconGrid, IconMessage, IconTrophy, IconUser } from './icons';
 
 /** Barra inferior no celular — a sidebar some abaixo de lg. */
 const ITEMS = [
@@ -12,19 +12,23 @@ const ITEMS = [
   { href: '/perfil', label: 'Perfil', icon: IconUser },
 ];
 
-export function MobileNav() {
+/** Só aparece para administradoras, como na sidebar. */
+const ADMIN_ITEM = { href: '/recompensas', label: 'Recompensas', icon: IconGift };
+
+export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
+  const items = isAdmin ? [...ITEMS.slice(0, -1), ADMIN_ITEM, ...ITEMS.slice(-1)] : ITEMS;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-[var(--border)] bg-[var(--bg-elevated)] pb-[env(safe-area-inset-bottom)] lg:hidden">
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const Icon = item.icon;
         const active = pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium transition ${
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium transition ${
               active ? 'text-[var(--brand)]' : 'text-[var(--text-faint)]'
             }`}
           >

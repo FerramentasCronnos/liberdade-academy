@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-dvh">
       <Sidebar user={user} assistant={assistant} />
       <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
-      <MobileNav />
+      <MobileNav isAdmin={user?.isAdmin} />
       {assistant && <AssistantWidget />}
     </div>
   );

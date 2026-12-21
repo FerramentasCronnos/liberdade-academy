@@ -39,7 +39,7 @@ function RewardRow({ reward }: { reward: Reward }) {
         <RewardPhoto reward={reward} src={image || undefined} onBroken={setBroken} />
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="truncate text-[14px] font-medium text-[var(--text)]">{reward.title}</p>
         <p className="text-[12px] text-[var(--text-faint)]">
           {formatPoints(reward.costPoints)} pts

@@ -1,12 +1,10 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element */
-
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { redeemReward, type RedeemState } from '@/app/(app)/recompensas/actions';
 import { formatPoints, type Reward } from '@/lib/gamification';
-import { RewardArt } from './reward-art';
+import { RewardPhoto } from './reward-photo';
 
 function RedeemButton({ reward }: { reward: Reward }) {
   const { pending } = useFormStatus();
@@ -39,11 +37,7 @@ export function RewardCard({ reward }: { reward: Reward }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-[22px] bg-[var(--bg-elevated)] shadow-[var(--shadow-soft)] transition hover:shadow-[var(--shadow-lift)]">
       <div className="relative m-2 grid aspect-[4/3] place-items-center overflow-hidden rounded-[16px] bg-[var(--violet-soft)]">
-        {reward.image ? (
-          <img src={reward.image} alt={reward.title} className="h-full w-full object-cover" />
-        ) : (
-          <RewardArt slug={reward.slug} cost={reward.costPoints} className="h-full w-full" />
-        )}
+        <RewardPhoto reward={reward} src={reward.image} />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 px-4 pb-4 pt-1">

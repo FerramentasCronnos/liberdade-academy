@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { DomainError, redeemReward as redeem } from '@/lib/mutations';
-import { getUserId } from '@/lib/session';
+import { getUserId, isAdmin } from '@/lib/session';
 
 export type RedeemState = { error?: string; ok?: boolean };
 
@@ -12,6 +12,7 @@ export async function redeemReward(
 ): Promise<RedeemState> {
   const userId = await getUserId();
   if (!userId) return { error: 'Sesión expirada. Inicia sesión de nuevo.' };
+  if (!(await isAdmin(userId))) return { error: 'Las recompensas no están disponibles.' };
 
   const rewardId = String(formData.get('rewardId') || '');
   if (!rewardId) return { error: 'Recompensa inválida.' };

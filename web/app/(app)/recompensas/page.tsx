@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PageHeader } from '@/components/page-header';
 import { PointsHeader } from '@/components/points-header';
@@ -78,6 +79,8 @@ export default async function RewardsPage() {
 
   const user = await getCurrentUser();
   if (!user) redirect('/login');
+  // por enquanto só a equipe vê; a ação de resgate confere o mesmo
+  if (!user.isAdmin) redirect('/catalogo');
 
   const [rewards, redemptions, summary] = await Promise.all([
     listRewards(userId).catch(() => [] as Reward[]),
@@ -89,7 +92,18 @@ export default async function RewardsPage() {
 
   return (
     <>
-      <PageHeader title="Recompensas" subtitle="Cambia tus puntos por premios" />
+      <PageHeader
+        title="Recompensas"
+        subtitle="Cambia tus puntos por premios · visible solo para administradores"
+        action={
+          <Link
+            href="/admin?tab=rewards"
+            className="rounded-xl bg-[var(--brand)] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[var(--brand-hover)]"
+          >
+            Editar fotos
+          </Link>
+        }
+      />
 
       <div className="mx-auto max-w-[1240px] px-5 pb-12 pt-2 sm:px-8">
         <PointsHeader

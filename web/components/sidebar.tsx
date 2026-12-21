@@ -15,6 +15,7 @@ import {
   IconStore,
   IconTikTok,
   IconExternal,
+  IconGift,
   IconUser,
   IconTrophy,
 } from './icons';
@@ -49,7 +50,10 @@ const MAIN: Item[] = [
 ];
 
 /** Só aparece para administradoras. */
-const ADMIN_ITEM: Item = { href: '/admin', label: 'Administración', icon: IconAdmin };
+const ADMIN_ITEMS: Item[] = [
+  { href: '/recompensas', label: 'Recompensas', icon: IconGift },
+  { href: '/admin', label: 'Administración', icon: IconAdmin },
+];
 
 const STORAGE_KEY = 'la-sidebar-collapsed';
 
@@ -195,12 +199,10 @@ export function Sidebar({ user, assistant = false }: { user: SessionUser | null;
         )}
 
         {user?.isAdmin && (
-          <nav className="mt-4 border-t border-white/12 pt-4">
-            <NavLink
-              item={ADMIN_ITEM}
-              active={isActive(ADMIN_ITEM.href)}
-              collapsed={collapsed}
-            />
+          <nav className="mt-4 flex flex-col gap-1 border-t border-white/12 pt-4">
+            {ADMIN_ITEMS.map((item) => (
+              <NavLink key={item.href} item={item} active={isActive(item.href)} collapsed={collapsed} />
+            ))}
           </nav>
         )}
       </div>

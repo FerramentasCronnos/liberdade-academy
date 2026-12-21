@@ -1,43 +1,42 @@
 'use client';
 
-/* eslint-disable @next/next/no-img-element */
-
 import { useActionState, useRef, useState } from 'react';
 import { setRewardImage, type AdminState } from '@/app/(app)/admin/actions';
 import { uploadAvatar } from '@/app/(app)/perfil/actions';
 import { formatPoints, type Reward } from '@/lib/gamification';
-import { RewardArt } from '../reward-art';
+import { RewardPhoto } from '../reward-photo';
 import { IconCheck, IconUpload, IconX } from '../icons';
 
 function RewardRow({ reward }: { reward: Reward }) {
   const [state, action] = useActionState<AdminState, FormData>(setRewardImage, {});
   const [image, setImage] = useState(reward.image ?? '');
   const [uploading, setUploading] = useState(false);
+  const [broken, setBroken] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const onPick = async (file: File) => {
     setUploading(true);
+    setUploadError('');
     const body = new FormData();
     body.append('file', file);
-    const result = await uploadAvatar(body);
+    const result = await uploadAvatar(body).catch(() => ({ url: undefined, error: 'No pude subir la imagen.' }));
     setUploading(false);
 
     if (result.url) {
       setImage(result.url);
       // salva assim que a imagem sobe, sem exigir um segundo clique
       requestAnimationFrame(() => formRef.current?.requestSubmit());
+    } else {
+      setUploadError(result.error ?? 'No pude subir la imagen.');
     }
   };
 
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
       <span className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-sunken)]">
-        {image ? (
-          <img src={image} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <RewardArt slug={reward.slug} className="h-full w-full" />
-        )}
+        <RewardPhoto reward={reward} src={image || undefined} onBroken={setBroken} />
       </span>
 
       <div className="min-w-0 flex-1">
@@ -45,7 +44,13 @@ function RewardRow({ reward }: { reward: Reward }) {
         <p className="text-[12px] text-[var(--text-faint)]">
           {formatPoints(reward.costPoints)} pts
           {!image && ' · sin foto, usando arte generada'}
+          {image && broken === image && ' · la foto ya no abre, súbela de nuevo'}
         </p>
+        {(uploadError || state.error) && (
+          <p role="alert" className="text-[12px] font-medium text-red-600 dark:text-red-400">
+            {uploadError || state.error}
+          </p>
+        )}
       </div>
 
       <form ref={formRef} action={action} className="flex shrink-0 items-center gap-2">
@@ -60,6 +65,7 @@ function RewardRow({ reward }: { reward: Reward }) {
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void onPick(file);
+            e.target.value = ''; // permite escolher o mesmo arquivo de novo
           }}
         />
 

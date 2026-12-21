@@ -112,7 +112,7 @@ export async function syncHotmartPurchases(_prev: AdminState, _formData: FormDat
   if (!(await requireAdmin())) return { error: 'Acceso restringido.' };
   try {
     const r = await syncHotmart(365);
-    // vendas de afiliado → Ranking (só pontua quem vende)
+    // vendas de afiliado → Ranking (a venda é o que mais pontua)
     let ranking: string;
     try {
       const a = await syncAffiliateSales(365);

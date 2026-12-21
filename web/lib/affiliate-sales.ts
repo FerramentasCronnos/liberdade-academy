@@ -6,8 +6,8 @@ import { listAffiliateCommissions, type HotmartStatus } from '@/lib/hotmart';
  *
  * Lê as comissões de AFILIADO da Hotmart (vendas aprovadas e concluídas),
  * guarda uma linha por venda e recalcula User.salesMade pelo e-mail do
- * afiliado. Venda reembolsada/estornada sai. O Ranking só mostra quem tem
- * venda. Rodado pelo cron diário e pelo botão "Sincronizar Hotmart" do admin.
+ * afiliado. Venda reembolsada/estornada sai. No Ranking, a venda é o que
+ * mais pontua (lib/domain/ranking-score.ts). Rodado pelo cron diário e pelo botão "Sincronizar Hotmart" do admin.
  */
 export interface AffiliateSalesReport {
   /** Vendas de afiliado gravadas na janela. */

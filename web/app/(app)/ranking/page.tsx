@@ -3,16 +3,16 @@ import { PageHeader } from '@/components/page-header';
 import { getCurrentUser, getUserId } from '@/lib/session';
 import { listRanking } from '@/lib/queries';
 import { avatarColor, initials } from '@/lib/community';
+import { RANKING_POINTS } from '@/lib/domain/ranking-score';
+import { formatPoints } from '@/lib/gamification';
 
 export const metadata = { title: 'Ranking · MVA' };
 
 interface RankingUser {
   id: string;
   name: string;
-  avatar?: string;
-  level: number;
-  xp: number;
   rank: number;
+  score: number;
   salesCount: number;
 }
 
@@ -26,6 +26,23 @@ function salesLabel(n: number) {
   return `${n.toLocaleString('es-419')} ${n === 1 ? 'venta' : 'ventas'}`;
 }
 
+/** Selo de quem já vendeu: é o destaque do Ranking. */
+function SalesBadge({ count }: { count: number }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-gold-400)] px-2 py-0.5 text-[11px] font-bold text-[var(--color-ink-900)]">
+      <span aria-hidden>🏆</span> {salesLabel(count)}
+    </span>
+  );
+}
+
+const HOW_TO_SCORE = [
+  { label: 'Venta', points: RANKING_POINTS.sale },
+  { label: 'Publicación', points: RANKING_POINTS.post },
+  { label: 'Comentario', points: RANKING_POINTS.comment },
+  { label: 'Like dado', points: RANKING_POINTS.likeGiven },
+  { label: 'Like recibido', points: RANKING_POINTS.likeReceived },
+];
+
 export default async function RankingPage() {
   if (!(await getUserId())) redirect('/login');
 
@@ -38,7 +55,7 @@ export default async function RankingPage() {
 
   return (
     <>
-      <PageHeader title="Ranking" subtitle="Los afiliados que más venden en la red" />
+      <PageHeader title="Ranking" subtitle="Los que más venden y más participan en la comunidad" />
 
       <div className="mx-auto max-w-[820px] px-5 pb-12 pt-2 sm:px-8">
         {podium.length > 0 && (
@@ -68,23 +85,38 @@ export default async function RankingPage() {
                   <p className="mt-2 max-w-[110px] truncate text-center text-[13.5px] font-semibold">
                     {user.name}
                   </p>
-                  <p className="text-[12px] text-white/60">
-                    {salesLabel(user.salesCount)}
-                  </p>
+                  <p className="text-[12px] text-white/70">{formatPoints(user.score)} pts</p>
+                  {user.salesCount > 0 && (
+                    <div className="mt-1.5">
+                      <SalesBadge count={user.salesCount} />
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
 
+        <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Cómo se ganan puntos">
+          {HOW_TO_SCORE.map((item) => (
+            <li
+              key={item.label}
+              className="rounded-full bg-[var(--bg-elevated)] px-3 py-1 text-[12px] text-[var(--text-muted)] shadow-[var(--shadow-soft)]"
+            >
+              {item.label} <strong className="text-[var(--brand)]">+{item.points}</strong>
+            </li>
+          ))}
+        </ul>
+
         <div className="mt-4 flex flex-col gap-2">
           {rest.map((user) => {
             const isMe = me?.id === user.id;
+            const sold = user.salesCount > 0;
             return (
               <div
                 key={user.id}
                 className={`flex items-center gap-3 rounded-[18px] bg-[var(--bg-elevated)] px-4 py-3 shadow-[var(--shadow-soft)] ${
-                  isMe ? 'ring-2 ring-[var(--brand)]' : ''
+                  isMe ? 'ring-2 ring-[var(--brand)]' : sold ? 'ring-2 ring-[var(--color-gold-400)]' : ''
                 }`}
               >
                 <span className="w-7 shrink-0 text-center text-[14px] font-bold text-[var(--text-faint)]">
@@ -97,17 +129,22 @@ export default async function RankingPage() {
                   {initials(user.name)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-[14px] font-semibold text-[var(--text)]">
-                    {user.name}
+                  <p className="flex items-center gap-2 text-[14px] font-semibold text-[var(--text)]">
+                    <span className="truncate">{user.name}</span>
                     {isMe && (
                       <span className="rounded-full bg-[var(--violet-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--brand)]">
                         Tú
                       </span>
                     )}
                   </p>
+                  {sold && (
+                    <div className="mt-1">
+                      <SalesBadge count={user.salesCount} />
+                    </div>
+                  )}
                 </div>
                 <span className="shrink-0 text-[13.5px] font-bold text-[var(--brand)]">
-                  {salesLabel(user.salesCount)}
+                  {formatPoints(user.score)} pts
                 </span>
               </div>
             );
@@ -120,7 +157,7 @@ export default async function RankingPage() {
               Ranking vacío
             </p>
             <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">
-              Solo puntúa quien vende: cuando hagas tu primera venta como afiliado, aparecerás aquí.
+              Publica, comenta y da likes en la comunidad para sumar puntos. Cada venta como afiliado suma muchos más.
             </p>
           </div>
         )}

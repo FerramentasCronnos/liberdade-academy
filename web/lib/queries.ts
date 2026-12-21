@@ -1,6 +1,8 @@
 import { prisma } from './db';
 import { serializePost, serializeProduct, serializeUser } from './domain/serialize';
 import { nextAvailableAt } from './domain/missions';
+import { rankingScore, realMemberWhere, sortRanking } from './domain/ranking-score';
+import { publicReview } from './community-data';
 
 /**
  * Consultas de leitura das telas.
@@ -203,23 +205,64 @@ export async function getMemberProfile(id: string, currentUserId: string) {
 
 /* ------------------------------------------------------------------ ranking */
 
+const RANKING_SIZE = 50;
+
+/**
+ * Ranking geral: vendas de afiliado (lib/affiliate-sales.ts) mais a interação
+ * na comunidade desde o início. Só entram membros de verdade; equipe e contas
+ * bloqueadas por reembolso não pontuam por interação, só por venda.
+ */
 export async function listRanking() {
-  // só pontua quem vende: o Ranking é dos afiliados com venda (lib/affiliate-sales.ts)
+  const [posts, comments, likes] = await Promise.all([
+    prisma.post.groupBy({ by: ['authorId'], where: publicReview, _count: { _all: true } }),
+    prisma.comment.groupBy({
+      by: ['authorId'],
+      where: { post: publicReview, ...publicReview },
+      _count: { _all: true },
+    }),
+    prisma.postLike.findMany({
+      where: { post: publicReview },
+      select: { userId: true, post: { select: { authorId: true } } },
+    }),
+  ]);
+
+  const postsBy = new Map(posts.map((p) => [p.authorId, p._count._all]));
+  const commentsBy = new Map(comments.map((c) => [c.authorId, c._count._all]));
+  const received = new Map<string, number>();
+  const given = new Map<string, number>();
+  for (const like of likes) {
+    const authorId = like.post.authorId;
+    if (authorId === like.userId) continue; // curtir o próprio post não pontua
+    received.set(authorId, (received.get(authorId) ?? 0) + 1);
+    given.set(like.userId, (given.get(like.userId) ?? 0) + 1);
+  }
+
+  const active = [...new Set([...postsBy.keys(), ...commentsBy.keys(), ...received.keys(), ...given.keys()])];
   const users = await prisma.user.findMany({
-    where: { salesMade: { gt: 0 } },
-    orderBy: [{ salesMade: 'desc' }, { name: 'asc' }],
-    take: 50,
+    where: { ...realMemberWhere, OR: [{ salesMade: { gt: 0 } }, { id: { in: active } }] },
+    select: { id: true, name: true, salesMade: true, isAdmin: true, planSource: true },
   });
 
-  return users.map((user, index) => ({
-    id: user.id,
-    name: user.name,
-    avatar: user.avatar ?? undefined,
-    level: user.level,
-    xp: user.xp,
-    rank: index + 1,
-    salesCount: user.salesMade,
-  }));
+  const scored = users.map((user) => {
+    const interacts = !user.isAdmin && user.planSource !== 'kiwify_refunded';
+    const count = (by: Map<string, number>) => (interacts ? (by.get(user.id) ?? 0) : 0);
+    return {
+      id: user.id,
+      name: user.name,
+      salesCount: user.salesMade,
+      score: rankingScore({
+        sales: user.salesMade,
+        posts: count(postsBy),
+        comments: count(commentsBy),
+        likesReceived: count(received),
+        likesGiven: count(given),
+      }),
+    };
+  });
+
+  return sortRanking(scored)
+    .slice(0, RANKING_SIZE)
+    .map((user, index) => ({ ...user, rank: index + 1 }));
 }
 
 /* ----------------------------------------------------------------- missões */

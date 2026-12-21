@@ -2,6 +2,7 @@ import type { Comment, Post, PostLike, Space as SpaceRow, Ticket, TicketMessage 
 import { prisma } from './db';
 import { scheduleTicketReply } from './assistant-tickets';
 import { AUTO_MISSIONS, tryCompleteAutoMission } from './domain/missions';
+import { RANKING_POINTS } from './domain/ranking-score';
 import { HELD_BY_TEAM_NOTE } from './moderation';
 import type {
   CommunityComment,
@@ -26,7 +27,7 @@ class CommunityError extends Error {}
  * Publicado para todo mundo: sem moderação ou aprovado.
  * `notIn` deixaria os NULL de fora no SQL, por isso o OR explícito.
  */
-const publicReview = { OR: [{ reviewStatus: null }, { reviewStatus: 'approved' }] };
+export const publicReview = { OR: [{ reviewStatus: null }, { reviewStatus: 'approved' }] };
 
 /**
  * O que cada pessoa pode ver além do público: o autor acompanha os próprios
@@ -1000,7 +1001,7 @@ export type CommunitySidebarData = {
 
 /**
  * Pontuação de engajamento, calculada da atividade (não do saldo de pontos,
- * que também vem de missões): post 10, comentário 5, curtida recebida 2.
+ * que também vem de missões): com os mesmos valores do Ranking geral.
  */
 export async function getCommunitySidebar(): Promise<CommunitySidebarData> {
   const since = new Date(Date.now() - RANKING_DAYS * 86_400_000);
@@ -1028,9 +1029,9 @@ export async function getCommunitySidebar(): Promise<CommunitySidebarData> {
 
   const score = new Map<string, number>();
   const add = (id: string, n: number) => score.set(id, (score.get(id) ?? 0) + n);
-  for (const row of posts) add(row.authorId, row._count._all * 10);
-  for (const row of comments) add(row.authorId, row._count._all * 5);
-  for (const like of likes) add(like.post.authorId, 2);
+  for (const row of posts) add(row.authorId, row._count._all * RANKING_POINTS.post);
+  for (const row of comments) add(row.authorId, row._count._all * RANKING_POINTS.comment);
+  for (const like of likes) add(like.post.authorId, RANKING_POINTS.likeReceived);
 
   const top = [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const users = top.length

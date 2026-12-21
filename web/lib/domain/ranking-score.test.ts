@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rankingScore, sortRanking } from './ranking-score';
+import { rankingScore, sortRanking, totalSales } from './ranking-score';
 
 const none = { sales: 0, posts: 0, comments: 0, likesReceived: 0, likesGiven: 0 };
 
@@ -12,6 +12,12 @@ test('soma vendas e interações', () => {
 test('uma venda vale mais do que bastante interação', () => {
   const active = rankingScore({ ...none, posts: 10, comments: 20, likesReceived: 10, likesGiven: 10 });
   assert.ok(rankingScore({ ...none, sales: 1 }) > active);
+});
+
+test('vendas de fora da Hotmart somam com as da Hotmart', () => {
+  assert.equal(totalSales({ salesMade: 0, salesManual: 23 }), 23);
+  assert.equal(totalSales({ salesMade: 5, salesManual: 23 }), 28);
+  assert.equal(totalSales({ salesMade: 5, salesManual: 0 }), 5);
 });
 
 test('ordena por pontos, desempata por vendas e nome, e tira quem não pontuou', () => {

@@ -32,6 +32,8 @@ model User {
   onboardingAt        DateTime?
   productsViewed      Int                 @default(0)
   salesMade           Int                 @default(0)
+  /// Vendas em checkouts sem integração, informadas pelo admin; no Ranking somam com salesMade.
+  salesManual         Int                 @default(0)
   communityPosts      Int                 @default(0)
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt

@@ -1,7 +1,7 @@
 import { prisma } from './db';
 import { serializePost, serializeProduct, serializeUser } from './domain/serialize';
 import { nextAvailableAt } from './domain/missions';
-import { rankingScore, realMemberWhere, sortRanking } from './domain/ranking-score';
+import { rankingScore, realMemberWhere, sortRanking, totalSales } from './domain/ranking-score';
 import { publicReview } from './community-data';
 
 /**
@@ -239,19 +239,20 @@ export async function listRanking() {
 
   const active = [...new Set([...postsBy.keys(), ...commentsBy.keys(), ...received.keys(), ...given.keys()])];
   const users = await prisma.user.findMany({
-    where: { ...realMemberWhere, OR: [{ salesMade: { gt: 0 } }, { id: { in: active } }] },
-    select: { id: true, name: true, salesMade: true, isAdmin: true, planSource: true },
+    where: { ...realMemberWhere, OR: [{ salesMade: { gt: 0 } }, { salesManual: { gt: 0 } }, { id: { in: active } }] },
+    select: { id: true, name: true, salesMade: true, salesManual: true, isAdmin: true, planSource: true },
   });
 
   const scored = users.map((user) => {
     const interacts = !user.isAdmin && user.planSource !== 'kiwify_refunded';
     const count = (by: Map<string, number>) => (interacts ? (by.get(user.id) ?? 0) : 0);
+    const sales = totalSales(user);
     return {
       id: user.id,
       name: user.name,
-      salesCount: user.salesMade,
+      salesCount: sales,
       score: rankingScore({
-        sales: user.salesMade,
+        sales,
         posts: count(postsBy),
         comments: count(commentsBy),
         likesReceived: count(received),

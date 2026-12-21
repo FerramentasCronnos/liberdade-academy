@@ -13,12 +13,10 @@ import {
 } from '@/app/(app)/admin/actions';
 import { avatarColor, initials } from '@/lib/community';
 import { IconCheck, IconX } from '../icons';
+import { ManualSalesForm, type SalesMember } from './manual-sales-form';
 import { purchaseTier, type PurchaseTier } from '@/lib/purchase-tier';
 
-export interface Member {
-  id: string;
-  name: string;
-  email: string;
+export interface Member extends SalesMember {
   isAdmin: boolean;
   plan: string;
   createdAt: string;
@@ -181,6 +179,8 @@ export function MembersPanel({ members, meId }: { members: Member[]; meId: strin
           </p>
         )}
       </form>
+
+      <ManualSalesForm members={members} />
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-[var(--brand)]">

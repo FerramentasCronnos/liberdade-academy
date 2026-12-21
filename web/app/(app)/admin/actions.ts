@@ -107,6 +107,32 @@ export async function setPurchaseTier(formData: FormData) {
   revalidatePath('/catalogo');
 }
 
+/** Vendas de um membro fora da Hotmart, informadas à mão para o Ranking. Substitui o valor anterior; 0 apaga. */
+export async function setManualSales(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  if (!(await requireAdmin())) return { error: 'Acceso restringido.' };
+
+  // vem da lista como "Nombre <correo>"; o correo solo também serve
+  const raw = String(formData.get('member') || '').trim();
+  const email = (raw.match(/<([^<>]+)>$/)?.[1] ?? raw).trim().toLowerCase();
+  const rawSales = String(formData.get('sales') ?? '').trim();
+  const sales = Number(rawSales);
+  if (!email.includes('@')) return { error: 'Elige a la persona de la lista (nombre y correo).' };
+  if (!rawSales || !Number.isInteger(sales) || sales < 0 || sales > 100_000) {
+    return { error: 'Escribe un número de ventas válido.' };
+  }
+
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: 'insensitive' } },
+    select: { id: true, name: true },
+  });
+  if (!user) return { error: 'No hay ninguna cuenta con ese correo.' };
+
+  await prisma.user.update({ where: { id: user.id }, data: { salesManual: sales } });
+  revalidatePath('/admin');
+  revalidatePath('/ranking');
+  return { ok: sales ? `${user.name}: ${sales} ventas fuera de Hotmart guardadas.` : `${user.name}: dato manual borrado.` };
+}
+
 /** Refaz a sincronização da Hotmart dos últimos 12 meses (acessos e nível das Bank Offers). */
 export async function syncHotmartPurchases(_prev: AdminState, _formData: FormData): Promise<AdminState> {
   if (!(await requireAdmin())) return { error: 'Acceso restringido.' };

@@ -30,6 +30,11 @@ export function rankingScore(a: RankingActivity) {
   );
 }
 
+/** Vendas que valem no Ranking: as da Hotmart mais as de checkouts sem integração, informadas pelo admin. */
+export function totalSales(user: { salesMade: number; salesManual: number }) {
+  return user.salesMade + user.salesManual;
+}
+
 /** Contas que não são de membros: IA, equipe automática, demonstração e simulados. */
 const NON_MEMBER_DOMAINS = [
   '@bot.liberdade.academy',

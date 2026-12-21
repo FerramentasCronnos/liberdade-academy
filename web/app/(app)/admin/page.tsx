@@ -39,6 +39,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         createdAt: true,
         purchases: true,
         purchaseTierOverride: true,
+        salesMade: true,
+        salesManual: true,
       },
     }),
     listRewards(userId),

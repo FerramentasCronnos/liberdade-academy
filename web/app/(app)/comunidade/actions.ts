@@ -8,6 +8,7 @@ import {
   addComment,
   createSpacePost,
   createTicket,
+  deleteComment,
   deletePost,
   holdPostForReview,
   replyTicket,
@@ -235,6 +236,19 @@ export async function removePost(postId: string, backTo: string) {
   }
   revalidatePath('/comunidade', 'layout');
   redirect(backTo);
+}
+
+/** Exclui um comentário (só admin). Fica na mesma página, que volta sem ele. */
+export async function removeComment(commentId: string): Promise<FormState> {
+  const userId = await getUserId();
+  if (!userId) return { error: 'Sesión expirada.' };
+  try {
+    await deleteComment(commentId, userId);
+  } catch (error) {
+    return { error: error instanceof CommunityError ? error.message : 'No se pudo eliminar. Inténtalo de nuevo.' };
+  }
+  revalidatePath('/comunidade', 'layout');
+  return { ok: true };
 }
 
 /* ----------------------------------------------------------------- tickets */

@@ -652,6 +652,14 @@ export async function deletePost(postId: string, userId: string) {
   await prisma.post.delete({ where: { id: postId } });
 }
 
+/** Só a equipe exclui comentário, de qualquer autor. As respostas a ele saem junto (cascata no banco). */
+export async function deleteComment(commentId: string, userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } });
+  if (!user?.isAdmin) throw new CommunityError('Sin permiso.');
+  // deleteMany: se outro admin já excluiu, não vira erro
+  await prisma.comment.deleteMany({ where: { id: commentId } });
+}
+
 /* ------------------------------------------------------------- comentários */
 
 export async function addComment(input: {

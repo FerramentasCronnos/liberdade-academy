@@ -3,9 +3,9 @@
 import { RichText } from '@/components/rich-text';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
-import { comment, type CommentState } from '@/app/(app)/comunidade/actions';
+import { comment, removeComment, type CommentState } from '@/app/(app)/comunidade/actions';
 import { avatarColor, initials, relativeTime, type CommunityComment } from '@/lib/community';
 import { Avatar } from '@/components/avatar';
 import { TeamBadge } from '@/components/post-card';
@@ -46,6 +46,37 @@ export function CommentReviewNotice({ c, viewerIsAdmin }: { c: CommunityComment;
     );
   }
   return null;
+}
+
+/** Botão do admin para excluir um comentário. Avisa quando ele leva respostas junto. */
+export function DeleteCommentButton({ c }: { c: CommunityComment }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string>();
+  const n = c.replies.length;
+  const question = n
+    ? `¿Eliminar este comentario y ${n === 1 ? 'su respuesta' : `sus ${n} respuestas`}? No se puede deshacer.`
+    : '¿Eliminar este comentario? No se puede deshacer.';
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          if (!confirm(question)) return;
+          setError(undefined);
+          startTransition(async () => {
+            const r = await removeComment(c.id).catch(() => ({ error: 'No se pudo eliminar. Inténtalo de nuevo.' }));
+            if (r.error) setError(r.error);
+          });
+        }}
+        className="mt-1 px-2 text-[12.5px] font-semibold text-[var(--text-faint)] transition hover:text-red-600 disabled:opacity-60 dark:hover:text-red-400"
+      >
+        {pending ? 'Eliminando…' : 'Eliminar'}
+      </button>
+      {error && <span role="alert" className="text-[12.5px] font-medium text-red-600 dark:text-red-400">{error}</span>}
+    </>
+  );
 }
 
 function CommentForm({
@@ -132,6 +163,7 @@ function CommentItem({ c, postId, viewerIsAdmin, depth = 0 }: { c: CommunityComm
               <CommentForm postId={postId} parentId={c.id} placeholder={`Responder a ${c.author.name.split(' ')[0]}…`} autoFocus onDone={() => setReplying(false)} />
             </div>
           )}
+          {viewerIsAdmin && <DeleteCommentButton c={c} />}
         </div>
       </div>
       {c.replies.length > 0 && (

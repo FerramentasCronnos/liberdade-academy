@@ -13,7 +13,7 @@ import { TeamBadge } from '@/components/post-card';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { IconX } from '@/components/icons';
 import { AttachmentList, AttachmentsField } from './attachments';
-import { CommentReviewNotice } from './comments';
+import { CommentReviewNotice, DeleteCommentButton } from './comments';
 
 /**
  * Espaço em modo chat, como no Circle: linha do tempo contínua com
@@ -109,6 +109,7 @@ function Reply({ c, viewerIsAdmin }: { c: CommunityComment; viewerIsAdmin: boole
         <CommentReviewNotice c={c} viewerIsAdmin={viewerIsAdmin} />
         {c.content && <p className="mt-0.5 whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--text)]"><RichText text={c.content} /></p>}
         <AttachmentList urls={c.attachments} />
+        {viewerIsAdmin && <DeleteCommentButton c={c} />}
       </div>
     </li>
   );

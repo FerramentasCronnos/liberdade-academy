@@ -17,8 +17,9 @@ import { isRegion, syncCatalog, type SyncOptions } from '@/lib/domain/catalog';
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
+  // sem CRON_SECRET configurado a rota fica fechada
   const secret = process.env.CRON_SECRET;
-  if (secret && request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ message: 'No autorizado.' }, { status: 401 });
   }
 

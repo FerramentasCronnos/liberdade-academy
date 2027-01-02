@@ -15,10 +15,10 @@ export const maxDuration = 60;
 const SIM = { endsWith: '@sim.liberdade.academy' };
 
 function autorizado(request: Request) {
-  if (process.env.VERCEL_ENV === 'preview') return true;
+  // sem token configurado a rota fica fechada, inclusive no preview: ela apaga posts e comentários
   const tokens = [process.env.CRON_SECRET, process.env.SIM_TICK_KEY].filter(Boolean);
   const auth = request.headers.get('authorization');
-  return tokens.length === 0 || tokens.some((t) => auth === `Bearer ${t}`);
+  return tokens.length > 0 && tokens.some((t) => auth === `Bearer ${t}`);
 }
 
 export async function GET(request: Request) {

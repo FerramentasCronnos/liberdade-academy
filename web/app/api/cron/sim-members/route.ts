@@ -20,10 +20,9 @@ export const maxDuration = 300;
 export async function GET(request: Request) {
   // aceita o CRON_SECRET (cron da Vercel) e o SIM_TICK_KEY (gatilho externo)
   const tokens = [process.env.CRON_SECRET, process.env.SIM_TICK_KEY].filter(Boolean);
-  // no preview o deploy já tem proteção do Vercel: libera testes manuais
-  const preview = process.env.VERCEL_ENV === 'preview';
+  // sem token configurado a rota fica fechada, inclusive no preview (o teste manual usa o CRON_SECRET do preview)
   const auth = request.headers.get('authorization');
-  if (!preview && tokens.length && !tokens.some((t) => auth === `Bearer ${t}`)) {
+  if (!tokens.length || !tokens.some((t) => auth === `Bearer ${t}`)) {
     return NextResponse.json({ message: 'No autorizado.' }, { status: 401 });
   }
 
